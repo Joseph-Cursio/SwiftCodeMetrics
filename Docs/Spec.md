@@ -3273,7 +3273,9 @@ Two independent checks of the merged text led to these changes. No worked-exampl
   - Cohesion: an inherited use touches an inherited attribute only when it reads storage: its name's nearest declaration up the chain is a stored property, and no inherited method takes a call's labels. Otherwise it is an inherited reference (`value(for:)`, a superclass's computed override). A compound reference whose labels name only an inherited method is an inherited reference, not an edge to own overloads with that base name.
   - Coupling: a qualified candidate (`Swift.String.Limits.clamp(1)`, `Swift::String.Limits`) reaches a module type nested in a group. A module type named like a known module is a type-name candidate (§7.3). Members of a composition typealias used as a generic argument in an inheritance entry take that entry's kind. A class's first entry that resolves to a platform protocol through a typealias (`typealias Key = Hashable`) is a `conformance`.
 
-### Changes made after the 0.3.0 release
+### Changes in 0.3.1 (2026-12-20)
+
+- **Versions.** The library is `0.3.1`. `couplingDefinition` is `coupling-3`, since the change below can alter coupling values: edges, Ce, Ca and NOM, and which extensions merge (§13.4). `complexityDefinition` stays `complexity-1`: no complexity value changes.
 
 - **A local type and its namesake (§2.2, decided 2026-12-19).** A type declared in a short getter (`var made: Int { … }`, a subscript's too) or in a closure is local, as one in a function body is, so it no longer makes another type of its name file-scoped. In `private extension Host { var made: Int { struct Inner {}; return 1 } }` the `Inner` was read as a private `Host.Inner`, because only code blocks were left out, and neither a short getter's body nor a closure's is one. An extension of the real `Host.Inner` in that file, with nothing private on its path, was then taken for an extension of a private type. What changes is what such an extension declares, unless it is private itself:
   - A type declared in it (`extension Host.Inner { struct Deep {} }`), or nested in one that is, has no file in its `TypeKey`.

@@ -80,16 +80,17 @@ struct CorpusTypeTests {
 
     // §12.7's hand count (2026-11-17) gave NOA 8, NOM 55, |M| 46, Ce 14 = 11 + 3.
     // SwiftStats' collector grew on 2026-11-19..21 (test linking, coverage mapping,
-    // body lines); the numbers below are measured at SwiftStats fff063a (2026-11-22).
-    // LCOM4 and the isolated members are unchanged.
+    // body lines) and on 2026-12-19 (attribute contexts); the numbers below are
+    // measured at SwiftStats 0e27c7e (2026-12-20). LCOM4 and the isolated members
+    // are unchanged.
     @Test("SwiftStats FunctionCollector: LCOM4 1, two isolated, Ce 21 with 6 namespaces", .enabled(if: exists(stats)))
     func functionCollector() throws {
         let analysis = Modules.analysis("SwiftStatsCore", Resolutions.files(under: Self.stats))
         let collector = try #require(Modules.type("FunctionCollector", in: analysis))
 
         #expect(collector.sizes.noa == 11)
-        #expect(collector.sizes.nom == 60)
-        #expect(collector.cohesion.nodeCount == 47)
+        #expect(collector.sizes.nom == 66)
+        #expect(collector.cohesion.nodeCount == 52)
         #expect(collector.cohesion.lcom4 == 1)
         #expect(collector.cohesion.isolatedMembers.map(Modules.memberName) == [
             "func visit(_: MacroExpansionExprSyntax) -> SyntaxVisitorContinueKind",

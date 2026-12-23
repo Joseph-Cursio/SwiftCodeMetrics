@@ -3291,4 +3291,6 @@ Two independent checks of the merged text led to these changes. No worked-exampl
 
 ### Changes in 0.3.2 (2026-12-23)
 
+- **Versions.** The library is `0.3.2`. `couplingDefinition` is `coupling-4`, since the change below adds references: edges, Ce, Ca, cycles and functions' `typeReferences` can grow (§13.4). `complexityDefinition` stays `complexity-1`.
+
 - **Types in sugar in an expression (§7.3).** `[Release].self`, `[Release]()`, `[String: Release].self`, `[Release?].self`, `Release?.self`, tuples and function types gave no reference to `Release`, because only a name directly before a member, a call or `<…>` was a candidate. They count now. An array of several elements, or a constant in brackets, is still a value. A name read as a type in this way is no longer a member use, so an undeclared one (`[URL]()`) leaves `unresolvedMemberRefs`.

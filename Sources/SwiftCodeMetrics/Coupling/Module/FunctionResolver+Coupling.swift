@@ -90,7 +90,8 @@ extension FunctionResolver {
     /// `Dependencies = HasAPI & HasStore`), as if the composition were written.
     func expandedReferences(for name: RawTypeName) -> [TypeReference] {
         if let reference = typeReference(for: name) {
-            return [reference]
+            // `[NAME].contains(x)`: only a type this module declares is surely a type.
+            return name.mustBeDeclared && reference.bucket != .module ? [] : [reference]
         }
         guard name.qualifierMustBeModule == false, case .opaqueAlias = table.resolve(name.type, from: context) else {
             return []
@@ -234,11 +235,26 @@ extension FunctionResolver {
         }
     }
 
+    /// Whether a bare name is written where a type goes. In `[NAME].contains(x)`
+    /// it is, only if `NAME` is a type this module declares.
+    func isInTypePosition(_ name: RawName) -> Bool {
+        guard name.isTypePosition, name.mustBeDeclared else {
+            return name.isTypePosition
+        }
+        switch table.resolve(SpelledType(components: [name.name], moduleSelector: nil), from: context) {
+        case .module, .opaqueAlias:
+            return true
+
+        case .ambiguous, .external, .genericParameter, .platform, .unresolved:
+            return false
+        }
+    }
+
     /// A bare name: a global, or a bare static.
     private func countName(_ name: RawName, into tally: inout CouplingTally) {
         switch resolveValue(name.name, lookup: name.lookup) {
         case .global(let global):
-            if name.isTypePosition == false || CalleeReader.startsUppercase(name.name) == false {
+            if isInTypePosition(name) == false || CalleeReader.startsUppercase(name.name) == false {
                 tally.addGlobal(global)
             } else if case .global(let candidate) = classifyCandidate(name.name, lookup: name.lookup) {
                 tally.addGlobal(candidate)

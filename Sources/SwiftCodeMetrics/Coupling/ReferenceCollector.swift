@@ -85,7 +85,7 @@ final class ReferenceCollector: OwnBodyVisitor {
         }
         let name = SyntaxFacts.name(node.baseName)
         let selector = node.moduleSelector?.moduleName.text
-        let isTypePosition = CalleeReader.isTypePosition(node)
+        let position = TypePosition.of(node)
         let lookup = selector == nil ? NameLookup.lookup(node.baseName, from: node) : []
         if let selector {
             // `Lib::counter` reads like `Lib.counter`.
@@ -101,23 +101,35 @@ final class ReferenceCollector: OwnBodyVisitor {
                 name: name,
                 lookup: lookup,
                 offset: offset(node),
-                isTypePosition: isTypePosition,
+                isTypePosition: position != .value,
+                mustBeDeclared: position == .declaredOnly,
                 isCompound: node.argumentNames != nil,
                 labels: node.argumentNames?.arguments.map { SyntaxFacts.name($0.name) } ?? []
             ))
         }
         addQualifiedCandidate(node, root: name)
-        if isTypePosition, CalleeReader.startsUppercase(name) {
-            typeNames.append(RawTypeName(
-                type: SpelledType(components: [name], moduleSelector: selector),
-                edgeKind: edgeKind,
-                offset: offset(node),
-                isCandidate: true,
-                lookup: lookup,
-                trailingMembers: SelfExpressions.trailingMembers(after: node)
-            ))
+        if position != .value, CalleeReader.startsUppercase(name) {
+            addTypeCandidate(node, name: name, position: position, lookup: lookup)
         }
         return .visitChildren
+    }
+
+    /// `Name` written where a type goes in an expression (Spec §7.3).
+    private func addTypeCandidate(
+        _ node: DeclReferenceExprSyntax,
+        name: String,
+        position: TypePosition,
+        lookup: [StoredLookupResult]
+    ) {
+        typeNames.append(RawTypeName(
+            type: SpelledType(components: [name], moduleSelector: node.moduleSelector?.moduleName.text),
+            edgeKind: edgeKind,
+            offset: offset(node),
+            isCandidate: true,
+            lookup: lookup,
+            mustBeDeclared: position == .declaredOnly,
+            trailingMembers: SelfExpressions.trailingMembers(after: node)
+        ))
     }
 
     /// `Module.Type` in an expression: the type after a possible module

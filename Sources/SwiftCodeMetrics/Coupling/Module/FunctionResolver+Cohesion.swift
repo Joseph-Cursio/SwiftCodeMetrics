@@ -275,7 +275,7 @@ extension FunctionResolver {
     /// that resolves to no member: a type or module, not a use. An
     /// uppercase member is a use: `ID.lowercased()`.
     private func isTypeOrModuleName(_ name: RawName, _ resolution: ValueResolution) -> Bool {
-        guard name.isTypePosition, resolution.isMember == false else {
+        guard isInTypePosition(name), resolution.isMember == false else {
             return false
         }
         return CalleeReader.startsUppercase(name.name) || context.knownModules.contains(name.name)

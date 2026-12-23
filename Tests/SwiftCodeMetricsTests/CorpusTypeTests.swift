@@ -80,10 +80,10 @@ struct CorpusTypeTests {
 
     // §12.7's hand count (2026-11-17) gave NOA 8, NOM 55, |M| 46, Ce 14 = 11 + 3.
     // SwiftStats' collector grew on 2026-11-19..21 (test linking, coverage mapping,
-    // body lines) and on 2026-12-19 (attribute contexts); the numbers below are
-    // measured at SwiftStats 0e27c7e (2026-12-20). LCOM4 and the isolated members
-    // are unchanged.
-    @Test("SwiftStats FunctionCollector: LCOM4 1, two isolated, Ce 21 with 6 namespaces", .enabled(if: exists(stats)))
+    // body lines) and on 2026-12-19 (attribute contexts), and names one more type,
+    // `FileScopedPaths`, since 0e0fda9; the numbers below are measured at SwiftStats
+    // 8e24fc3 (2026-12-23). LCOM4 and the isolated members are unchanged.
+    @Test("SwiftStats FunctionCollector: LCOM4 1, two isolated, Ce 22 with 6 namespaces", .enabled(if: exists(stats)))
     func functionCollector() throws {
         let analysis = Modules.analysis("SwiftStatsCore", Resolutions.files(under: Self.stats))
         let collector = try #require(Modules.type("FunctionCollector", in: analysis))
@@ -96,8 +96,8 @@ struct CorpusTypeTests {
             "func visit(_: MacroExpansionExprSyntax) -> SyntaxVisitorContinueKind",
             "func visit(_: MacroExpansionDeclSyntax) -> SyntaxVisitorContinueKind"
         ])
-        #expect(collector.coupling.ceTotal == 21)
-        #expect(collector.coupling.ceConcrete == 15)
+        #expect(collector.coupling.ceTotal == 22)
+        #expect(collector.coupling.ceConcrete == 16)
         #expect(collector.coupling.ceNamespace == 6)
         let namespaces = analysis.typeEdges.filter { $0.source == collector.key && $0.targetClass == .namespace }
         #expect(Set(namespaces.map { $0.target.path.joined(separator: ".") }) == [

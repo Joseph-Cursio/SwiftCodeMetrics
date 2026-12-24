@@ -46,7 +46,7 @@ struct ModulePassTests {
             "DispatchQueue.init(label:)", "XCTAssertEqual.init(_:_:)", "free.NSLog(_:)"
         ])
         #expect(analysis.version.platformTable == "27.2")
-        #expect(analysis.version.couplingDefinition == "coupling-3")
+        #expect(analysis.version.couplingDefinition == "coupling-4")
     }
 
     @Test("functions, statics and globals the module declares win over the platform table")

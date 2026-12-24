@@ -23,6 +23,9 @@ struct RawTypeName: Codable, Hashable {
     /// For `Root.Type` in an expression: the type counts only if the module
     /// pass finds that `Root`, held as the module selector, names a module.
     var qualifierMustBeModule = false
+    /// For a name in type sugar that may also be a constant's
+    /// (`[Release].load()`): the type counts only if this module declares it.
+    var mustBeDeclared = false
     /// For a stored property's type name: whether the property is `weak` or `unowned`.
     var isWeakOrUnowned = false
     /// For an expression candidate `A.B.C`: the uppercase member names after

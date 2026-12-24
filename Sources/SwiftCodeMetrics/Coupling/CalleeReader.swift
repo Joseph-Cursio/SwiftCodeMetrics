@@ -78,15 +78,6 @@ enum CalleeReader {
         return false
     }
 
-    /// Whether a name is the base of a member access or a generic
-    /// specialisation, where an uppercase name is a type-name candidate.
-    static func isTypePosition(_ node: DeclReferenceExprSyntax) -> Bool {
-        if let access = node.parent?.as(MemberAccessExprSyntax.self) {
-            return access.base?.id == node.id
-        }
-        return node.parent?.as(GenericSpecializationExprSyntax.self)?.expression.id == node.id
-    }
-
     /// Whether a member access is a call's callee.
     static func isCallee(_ node: MemberAccessExprSyntax) -> Bool {
         var child = Syntax(node)

@@ -1351,10 +1351,16 @@ A walk that stopped at the first result would leave the last two cases unresolve
 
 In expressions, a type is usually a `DeclReferenceExprSyntax`, not a `TypeExprSyntax`. A `DeclReferenceExprSyntax` is a **type-name candidate** when all of these hold:
 
-- it is the `calledExpression` of a `FunctionCallExprSyntax`, the `base` of a `MemberAccessExprSyntax`, or the `expression` of a `GenericSpecializationExprSyntax`;
+- it is the `calledExpression` of a `FunctionCallExprSyntax`, the `base` of a `MemberAccessExprSyntax`, or the `expression` of a `GenericSpecializationExprSyntax`, or it is inside type sugar in one of the first two places (below);
 - its `baseName`, after any leading underscores, starts with an uppercase letter (so `_HeapNode` and `_UnsafeHandle` qualify);
 - it is not a known module name: this module, a platform module (§7.4) or a module the file imports, unless a visible module type of that name shadows the module (`enum Shop` in module Shop);
 - §7.2 does not resolve it to a local, parameter or member.
+
+**Type sugar.** The parser reads `[Release].self`, `[Release]()`, `Release?.self`, `(Release, Int).self` and `[(Release) -> Void]()` as plain array, optional-chaining, tuple and sequence expressions. A name in such an expression is in type position when every expression from the name's out to the called or accessed one could be a type: an array of one element, a dictionary of one pair, an optional, a tuple, a variadic parameter (`A...`), a pack (`repeat each A`), an arrow or `&`, whose other parts are names, nested types, `_`, `TypeExprSyntax`es or sugar in turn. So `[EPERM, EACCES].contains(code)`, `[(LIMIT, 1)].count` and a plain `[Release]` name values. What follows decides how sure it is:
+
+- a call, `.self` or `.init`, or `.none` or `.some` after an optional: the name is a candidate like any other, also beside a lowercase type (`[pid_t: Release]()`);
+- an uppercase member, except after an optional: the same, unless a lowercase name is beside it;
+- any other member (`[Release].load()`, `Release?.load()`), again with no lowercase name beside it: the name counts only if it resolves to a module type, or to a composition typealias of this module, whose parts then count. An imported constant can stand there too (`[EPERM].contains(code)`, `NSApp?.activate()`, `SHARED?.URL`), and such a name is a value everywhere: in common coupling (§8.2) and as a member use.
 
 A candidate is classified in this order:
 
@@ -3282,3 +3288,9 @@ Two independent checks of the merged text led to these changes. No worked-exampl
   - A function, initialiser, subscript or accessor in it, or in a type declared in it, has no file in its `MemberKey`. Neither have the keys built on that one: those of the records nested in it, and the `localTo` of its local types.
   - Other files see `Host.Inner.Deep`: their references to it resolve and give type edges, and their extensions of it merge into it, where they were unresolved extensions. When two files each declare it under their own `#if` condition, the two declarations are one type, as elsewhere, where they were two. The counts that rest on these follow.
   - `Host.Inner`'s own key is as before. A type that is private, or nested in a private type or extension, keeps its file.
+
+### Changes in 0.3.2 (2026-12-23)
+
+- **Versions.** The library is `0.3.2`. `couplingDefinition` is `coupling-4`, since the change below adds references: edges, Ce, Ca, cycles and functions' `typeReferences` can grow (§13.4). `complexityDefinition` stays `complexity-1`.
+
+- **Types in sugar in an expression (§7.3).** `[Release].self`, `[Release]()`, `[String: Release].self`, `[Release?].self`, `Release?.self`, tuples and function types gave no reference to `Release`, because only a name directly before a member, a call or `<…>` was a candidate. They count now. An array of several elements, or a constant in brackets, is still a value. A name read as a type in this way is no longer a member use, so an undeclared one (`[URL]()`) leaves `unresolvedMemberRefs`.

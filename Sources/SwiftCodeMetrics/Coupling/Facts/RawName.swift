@@ -13,9 +13,12 @@ struct RawName: Codable, Hashable {
     var lookup: [StoredLookupResult]
     /// Where it starts.
     var offset: Int
-    /// Whether it is the base of a member access or a generic specialisation,
-    /// where an uppercase name is a type-name candidate (Spec §7.3).
+    /// Whether it is written where a type goes (`TypePosition`), so that an
+    /// uppercase name is a type-name candidate (Spec §7.3).
     var isTypePosition: Bool
+    /// For a name in type position that may also be a constant's
+    /// (`[Release].load()`): it is a value unless this module declares the type.
+    var mustBeDeclared = false
     /// Whether it is a compound reference `f(y:)`, which names one overload.
     var isCompound = false
     /// A compound reference's labels.

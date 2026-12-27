@@ -16,8 +16,8 @@ extension SymbolTable {
     func groupPath(for components: [String], from file: String) -> [String] {
         var canonical = components
         switch resolve(SpelledType(components: components, moduleSelector: nil), from: qualifierContext(file: file)) {
-        case .external(let name), .platform(let name):
-            canonical = name.split(separator: ".").map(String.init)
+        case .external(let path), .platform(let path):
+            canonical = path
 
         case .module(let key):
             // A module type nested in a group: `extension Celsius.Unit` where Unit sits under Double.
@@ -62,10 +62,9 @@ extension SymbolTable {
     }
 
     /// The module type nested in the group for the platform or external
-    /// type `name`: `Double.Scale` for `extension Double { enum Scale }`.
+    /// type at `base`: `Double.Scale` for `extension Double { enum Scale }`.
     /// Never one nested in a module type that shadows the name.
-    func groupNested(_ name: String, _ component: String, file: String) -> TypeResolution? {
-        let base = name.split(separator: ".").map(String.init)
+    func groupNested(_ base: [String], _ component: String, file: String) -> TypeResolution? {
         guard let root = base.first, visible(byPath[[root]] ?? [], from: file).isEmpty else {
             return nil
         }

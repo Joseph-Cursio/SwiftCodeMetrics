@@ -67,7 +67,7 @@ enum TypeDeclarationReader {
     static func customAttributes(_ attributes: AttributeListSyntax) -> [String] {
         SyntaxFacts.attributes(attributes).compactMap { attribute in
             let name = writtenName(attribute)
-            return name.first?.isUppercase == true ? name : nil
+            return SyntaxFacts.bare(name).first?.isUppercase == true ? name : nil
         }
     }
 

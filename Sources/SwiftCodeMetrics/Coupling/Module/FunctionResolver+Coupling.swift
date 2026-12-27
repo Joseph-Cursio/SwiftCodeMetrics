@@ -187,15 +187,15 @@ extension FunctionResolver {
             reference.target = key
             reference.resolution = .exact
 
-        case .platform(let name):
+        case .platform(let path):
             reference.bucket = .platform
             reference.resolution = .exact
-            reference.resolvedName = name
+            reference.resolvedName = path.joined(separator: ".")
 
-        case .external(let name):
+        case .external(let path):
             reference.bucket = .external
             reference.resolution = .approximate
-            reference.resolvedName = name
+            reference.resolvedName = path.joined(separator: ".")
 
         case .ambiguous:
             reference.resolution = .ambiguous
@@ -323,9 +323,9 @@ extension FunctionResolver {
         case .module(let key):
             countStatic(read.member, on: key, into: &tally)
 
-        case .external(let name), .platform(let name):
+        case .external(let path), .platform(let path):
             if Self.externalSingletonNames.contains(read.member) {
-                tally.singletons.insert(name + "." + read.member)
+                tally.singletons.insert((path + [read.member]).joined(separator: "."))
             }
 
         case .ambiguous, .genericParameter, .opaqueAlias, .unresolved:

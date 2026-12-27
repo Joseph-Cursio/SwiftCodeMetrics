@@ -199,7 +199,8 @@ extension TypePass {
         case .module(let key):
             return table.entries[key]?.kind != .protocol
 
-        case .platform(let name):
+        case .platform(let path):
+            let name = path.joined(separator: ".")
             return table.platform.protocols.contains(name) == false
                 && table.platform.protocols.contains(type.components.last ?? name) == false
 

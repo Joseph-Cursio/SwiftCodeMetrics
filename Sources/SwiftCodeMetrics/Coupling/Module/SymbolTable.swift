@@ -129,12 +129,14 @@ final class SymbolTable {
     }
 
     /// Adds a type at `path`, merging `#if` variants that share a key. A
-    /// provisional extension group under that key gives way.
+    /// provisional extension group under that key gives way. A `private` type
+    /// inside a local type has no file in its key, as members there have none:
+    /// the owning function's key already sets it apart (Spec §2.2).
     func register(_ fact: TypeFact, path: [String]) {
         let key = TypeKey(
             module: module,
             path: path,
-            file: fact.isFileScoped ? fact.file : nil,
+            file: fact.isFileScoped && fact.localTo == nil ? fact.file : nil,
             localTo: fact.localTo
         )
         if var entry = entries[key], entry.kind != .extensionGroup {

@@ -230,8 +230,8 @@ Local computed and observed variables in a function body are treated like nested
   - `ActorDeclSyntax` (N/SyntaxNodesAB.swift:1387)
   - `ProtocolDeclSyntax` (N/SyntaxNodesOP.swift:4322)
 - Each of them is read through `.name`, `.modifiers`, `.attributes`, `.inheritanceClause?.inheritedTypes` (each an `InheritedTypeSyntax` with `.type`, N/SyntaxNodesGHI.swift:3795) and `.memberBlock.members` (each a `MemberBlockItemSyntax` with `.decl`, N/SyntaxNodesJKLMN.swift:3960). All except protocols also have `.genericParameterClause`. Protocols have `.primaryAssociatedTypeClause` instead.
-- **Key.** A type's `TypeKey` is the module plus the nominal path, with generic arguments stripped (`Shop.Inventory`, `HeapModule.Heap._UnsafeHandle`). The file path is added only when the type is `private` or `fileprivate`. This is the type part of the PRD §6.1 key ([PRD]:49–55), without the extension `where` clause.
-- **Local types.** A type declared inside a function body is keyed by that function's PRD §6.1 key plus its name. It is measured like any type. It belongs to the nesting family of the type that contains the function (see "Nesting family" below). Why: Swift scopes it to the function, and the function key is already unique in the module.
+- **Key.** A type's `TypeKey` is the module plus the nominal path, with generic arguments stripped (`Shop.Inventory`, `HeapModule.Heap._UnsafeHandle`). The file path is added only when the type is `private` or `fileprivate`, directly or by nesting, and not local. This is the type part of the PRD §6.1 key ([PRD]:49–55), without the extension `where` clause.
+- **Local types.** A type declared inside a function body is keyed by that function's PRD §6.1 key plus its name. It is measured like any type. It belongs to the nesting family of the type that contains the function (see "Nesting family" below). Why: Swift scopes it to the function, and the function key is already unique in the module. For the same reason a type nested in a local type has no file of its own in its key, even when it is `private`; the function's key has the file when the function is file-scoped.
 - **Extensions merge into their type across all files of one module.** An `ExtensionDeclSyntax` (N/SyntaxNodesEF.swift:2039) is read through `.extendedType`, `.inheritanceClause`, `.genericWhereClause` and `.memberBlock`.
   - Resolve `.extendedType` to a type: `IdentifierTypeSyntax` (`Foo`), `MemberTypeSyntax` (`Outer.Inner`), generic arguments stripped (`Array<Int>` becomes `Array`), sugar mapped (`[Int]` becomes `Array`, `Int?` becomes `Optional`), and module typealiases expanded (§7.3).
   - Constrained extensions (`extension Foo where T: Hashable`) merge too. Each member keeps its `where` clause in its own key, as PRD §6.1 requires.
@@ -2605,7 +2605,7 @@ public enum StoredLookupResult: Sendable, Codable, Hashable {
 ```swift
 public struct TypeKey: Hashable, Sendable, Codable {
     public var module: String; public var path: [String]
-    public var file: String?                         // only if private or fileprivate
+    public var file: String?                         // only if private or fileprivate, and not local
     public var localTo: MemberKey?                   // only for a type declared in a function body
     public init(module: String, path: [String], file: String? = nil, localTo: MemberKey? = nil)
 }
@@ -3300,3 +3300,5 @@ Two independent checks of the merged text led to these changes. No worked-exampl
 ### Changes after 0.3.2
 
 - **A missing platform table (§7.4, decided 2026-12-27).** A tool copied without `SwiftCodeMetrics_SwiftCodeMetrics.bundle` stopped at its first default `analyzeModule` call. It now runs with the empty table, version `missing`. A tool built by SwiftPM's native build system reports `missing` on the build machine too, where it used to find the table through its build folder's absolute path. No definition version moves: a run that finds the table gives the same results.
+
+- **A private type inside a local type (§2.2, issue 17, decided 2026-12-27).** In `func made() { struct Inner { private struct Deep {} } }` the key of `Inner.Deep` had the file, though its `localTo` already sets it apart, `Inner` has none, and neither have the members of either. It has no file now, and neither has a type nested in it. SwiftStats already read it so, and warned that the two libraries disagree. So `private` no longer keeps apart two declarations of `Inner.Deep` that share a `localTo`: `#if` variants, or namesakes in sibling scopes of one function, are one type when only one of them is `private`, where they were two. They already were one when neither is. The counts that rest on it follow. Outside a local type such `#if` variants are still two types, since only the private one's key has the file. So `couplingDefinition` moves with the next release (§13.4). `complexityDefinition` doesn't.

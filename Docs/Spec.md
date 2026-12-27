@@ -1425,6 +1425,8 @@ It also collects the type each top-level extension in these interfaces extends: 
 
 Sources 2 and 3 are line scans, not a Clang parse. The generated table is stored as a resource and versioned by SDK version. On SDK 27.2 it holds 2,892 type names (150 of them protocols), 421 free functions and 37 XCTest names. Its version is reported with every result (`MetricsVersion.platformTable`, §13.4).
 
+**A missing table.** The resource sits in `SwiftCodeMetrics_SwiftCodeMetrics.bundle`, which a command-line tool must ship beside its executable. When the bundle isn't found, or its table doesn't decode, the default table is empty and its version is `missing`: the analysis runs, but most platform names count as `external` (the `NS` fallback below still applies), so its coupling values don't compare with those of a run that found the table. The library looks for the bundle itself, because the `Bundle.module` accessor SwiftPM generates stops the process when it is missing.
+
 **Platform modules** are the modules whose interfaces are harvested: Swift, `_Concurrency`, `_StringProcessing`, Dispatch and Foundation, plus XCTest in files that import it.
 
 **The `NS` fallback.** Foundation's Objective-C classes come from Clang headers. In a file that imports Foundation, or a module known to re-export it (SwiftUI, AppKit, UIKit, Combine), a type-name candidate matching `^NS[A-Z]` that steps 1–4 of §7.3 did not classify is `platform`.
@@ -2486,7 +2488,7 @@ public struct MetricsVersion: Sendable, Codable, Hashable {
     public let swiftSyntax: String          // "603.0.2"
     public let complexityDefinition: String // "complexity-1" (Q4)
     public let couplingDefinition: String?  // "coupling-1" (Q4); nil before v0.2
-    public let platformTable: String?       // SDK version the platform table came from, e.g. "27.2"; nil when not used
+    public let platformTable: String?       // SDK version the platform table came from, e.g. "27.2"; "missing" when not found (§7.4); nil when not used
     public let swiftLintReference: String   // "0.65.1": the SwiftLint release SL was checked against (§4.3)
 }
 ```
@@ -3294,3 +3296,7 @@ Two independent checks of the merged text led to these changes. No worked-exampl
 - **Versions.** The library is `0.3.2`. `couplingDefinition` is `coupling-4`, since the change below adds references: edges, Ce, Ca, cycles and functions' `typeReferences` can grow (§13.4). `complexityDefinition` stays `complexity-1`.
 
 - **Types in sugar in an expression (§7.3).** `[Release].self`, `[Release]()`, `[String: Release].self`, `[Release?].self`, `Release?.self`, tuples and function types gave no reference to `Release`, because only a name directly before a member, a call or `<…>` was a candidate. They count now. An array of several elements, or a constant in brackets, is still a value. A name read as a type in this way is no longer a member use, so an undeclared one (`[URL]()`) leaves `unresolvedMemberRefs`.
+
+### Changes after 0.3.2
+
+- **A missing platform table (§7.4, decided 2026-12-27).** A tool copied without `SwiftCodeMetrics_SwiftCodeMetrics.bundle` stopped at its first default `analyzeModule` call. It now runs with the empty table, version `missing`. A tool built by SwiftPM's native build system reports `missing` on the build machine too, where it used to find the table through its build folder's absolute path. No definition version moves: a run that finds the table gives the same results.

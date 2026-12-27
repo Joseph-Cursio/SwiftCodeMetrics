@@ -26,7 +26,8 @@ public struct MetricsVersion: Sendable, Codable, Hashable {
     public let complexityDefinition: String
     /// The coupling definition version.
     public let couplingDefinition: String?
-    /// The SDK version the platform table came from; nil when no table was used.
+    /// The SDK version the platform table came from; `missing` when its
+    /// resource bundle wasn't found, nil when no table was used.
     public let platformTable: String?
     /// The SwiftLint release the SwiftLint-compatible count was checked against.
     public let swiftLintReference: String

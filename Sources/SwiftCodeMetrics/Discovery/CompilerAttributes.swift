@@ -9,7 +9,8 @@
 import SwiftSyntax
 
 /// Built-in attributes: the uppercase ones, and the lowercase ones a stored
-/// property can have.
+/// property can have. Those with a leading underscore (`@_spi`) are left out,
+/// as no module is likely to name a type like one.
 enum CompilerAttributes {
     private static let names: Set<String> = [
         "GKInspectable",
@@ -24,7 +25,13 @@ enum CompilerAttributes {
         "UIApplicationMain",
         "abi",
         "available",
+        "const",
+        "constInitialized",
+        "diagnose",
         "exclusivity",
+        "export",
+        "inline",
+        "noDerivative",
         "nonobjc",
         "objc",
         "preconcurrency",
@@ -32,7 +39,8 @@ enum CompilerAttributes {
         "section",
         "unsafe",
         "usableFromInline",
-        "used"
+        "used",
+        "warn"
     ]
 
     /// Whether `attribute` is built in. The compiler takes these names for

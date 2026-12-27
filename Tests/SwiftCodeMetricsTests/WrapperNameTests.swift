@@ -65,9 +65,9 @@ struct WrapperNameTests {
 
     @Test("the compiler's attribute wins over a type of its name, unless the name is qualified")
     func builtInNames() {
-        let source = "@propertyWrapper struct safe { var wrappedValue: Int }\n"
+        let source = "@propertyWrapper struct safe { var wrappedValue: Int }\nstruct inline {}\n"
 
-        for attribute in ["@safe", "@`safe`"] {
+        for attribute in ["@safe", "@`safe`", "@inline(never)"] {
             let analysis = Modules.analysis("lib", [("A.swift", source + "struct Dial { \(attribute) var level = 1 }")])
             #expect(analysis.typeEdges.isEmpty, "\(attribute)")
         }
@@ -82,6 +82,8 @@ struct WrapperNameTests {
 
         #expect(model.customAttributes == ["Observable"])
         #expect(model.hasKnownAttachedMacro)
+        let raw = Modules.analysis("Lib", [("A.swift", "@`Lib.Observable` final class Model {}")])
+        #expect(Modules.type("Model", in: raw)?.hasKnownAttachedMacro == false)
     }
 
     @Test("a constant in type sugar in an initial value is no type, as in a function (Spec §7.3)")

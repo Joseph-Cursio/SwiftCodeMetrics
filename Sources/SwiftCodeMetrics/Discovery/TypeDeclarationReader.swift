@@ -71,10 +71,14 @@ enum TypeDeclarationReader {
         }
     }
 
-    /// An attribute's name as written, but a simple name without backticks.
+    /// An attribute's name as written, but a simple name without backticks,
+    /// unless a dot in it would then read as a qualifier's.
     private static func writtenName(_ attribute: AttributeSyntax) -> String {
         let written = attribute.attributeName.trimmedDescription
-        let name = attribute.attributeName.as(IdentifierTypeSyntax.self)?.name
-        return name.flatMap { $0.text == written ? SyntaxFacts.name($0) : nil } ?? written
+        guard let token = attribute.attributeName.as(IdentifierTypeSyntax.self)?.name, token.text == written else {
+            return written
+        }
+        let name = SyntaxFacts.name(token)
+        return name.contains(".") ? written : name
     }
 }

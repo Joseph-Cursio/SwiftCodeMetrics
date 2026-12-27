@@ -52,4 +52,6 @@ let package = SwiftCodeMetrics.analyzePackage([module, otherModule])
 
 The definitions, worked examples, API and milestones are in [Docs/Spec.md](Docs/Spec.md). The platform table is generated from the SDK by `swift run -c release PlatformTableGenerator`.
 
+A command-line tool must ship `SwiftCodeMetrics_SwiftCodeMetrics.bundle`, from the build's products folder, beside its executable. Without it the analysis still runs, but most standard library and Foundation names count as external, and `version.platformTable` is `missing`.
+
 Requires swift-syntax 603.0.2 (pinned exactly), Swift 6 language mode and macOS 14 or later.

@@ -7,28 +7,22 @@
 //  SDK by the PlatformTableGenerator target and bundled as a resource.
 //
 
-import Foundation
-
 /// The platform type and free-function names.
 public struct PlatformTable: Sendable, Codable, Hashable {
-    /// The table generated from the SDK this release was built with.
-    public static let bundled: Self = {
-        guard let url = Bundle.module.url(forResource: "PlatformTable", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let table = try? JSONDecoder().decode(Self.self, from: data) else {
-            return Self(
-                sdkVersion: "missing",
-                types: [],
-                protocols: [],
-                freeFunctions: [],
-                xcTest: [],
-                xcTestFreeFunctions: []
-            )
-        }
-        return table
-    }()
+    // Not `Bundle.module`, which stops the process when the bundle is missing.
+    // The tests can't catch that: their process always has the bundle.
 
-    /// The SDK version the table came from, reported as `MetricsVersion.platformTable`.
+    /// The table generated from the SDK this release was built with.
+    ///
+    /// It is read from the resource bundle
+    /// `SwiftCodeMetrics_SwiftCodeMetrics.bundle`, which a command-line tool
+    /// must ship beside its executable. Without the bundle this is an empty
+    /// table whose `sdkVersion` is `missing`, and most platform names count
+    /// as external.
+    public static let bundled = PlatformTableLoader.table(in: PlatformTableLoader.directories)
+
+    /// The SDK version the table came from, or `missing`; reported as
+    /// `MetricsVersion.platformTable`.
     public var sdkVersion: String
     /// Type names: top-level names, and dotted paths for nested types (`String.Index`).
     public var types: Set<String>

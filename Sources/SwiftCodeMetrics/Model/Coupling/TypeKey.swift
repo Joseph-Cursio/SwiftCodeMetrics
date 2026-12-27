@@ -12,7 +12,7 @@ public struct TypeKey: Hashable, Sendable, Codable, CustomStringConvertible {
     public var module: String
     /// The nominal path, generic arguments stripped: `["Heap", "_UnsafeHandle"]`.
     public var path: [String]
-    /// The file, only for a `private` or `fileprivate` type.
+    /// The file, only for a `private` or `fileprivate` type that isn't local.
     public var file: String?
     /// The function key, only for a type declared in a function body.
     public var localTo: MemberKey?

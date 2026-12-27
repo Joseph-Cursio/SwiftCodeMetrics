@@ -90,8 +90,7 @@ extension FunctionResolver {
     /// `Dependencies = HasAPI & HasStore`), as if the composition were written.
     func expandedReferences(for name: RawTypeName) -> [TypeReference] {
         if let reference = typeReference(for: name) {
-            // `[NAME].contains(x)`: only a type this module declares is surely a type.
-            return name.mustBeDeclared && reference.bucket != .module ? [] : [reference]
+            return [reference]
         }
         guard name.qualifierMustBeModule == false, case .opaqueAlias = table.resolve(name.type, from: context) else {
             return []
@@ -106,6 +105,8 @@ extension FunctionResolver {
         return table.compositionLeaves(of: name.type, from: context).compactMap { leaf in
             var member = name
             member.type = leaf.type
+            // The alias is this module's, so each of its parts is a type.
+            member.mustBeDeclared = false
             return reference(member, resolution: table.resolve(leaf.type, from: leaf.position))
         }
     }
@@ -119,7 +120,7 @@ extension FunctionResolver {
     }
 
     /// One type name, resolved; nil for generic parameters and names that
-    /// turn out not to be types.
+    /// turn out not to be types, or can't be shown to be.
     func typeReference(for name: RawTypeName) -> TypeReference? {
         let resolution: TypeResolution
         if name.qualifierMustBeModule, isModuleQualifier(name.type.moduleSelector) == false {
@@ -173,8 +174,12 @@ extension FunctionResolver {
         return nil
     }
 
-    /// A reference from a resolution.
+    /// A reference from a resolution; nil for a name that is a type only if
+    /// this module declares it (`[NAME].contains(x)`, `@name`), when it doesn't.
     private func reference(_ name: RawTypeName, resolution: TypeResolution) -> TypeReference? {
+        if name.mustBeDeclared, resolution.isModuleType == false {
+            return nil
+        }
         var reference = name.unresolvedReference
         switch resolution {
         case .module(let key):

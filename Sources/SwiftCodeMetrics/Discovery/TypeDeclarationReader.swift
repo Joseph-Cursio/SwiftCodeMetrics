@@ -58,7 +58,7 @@ enum TypeDeclarationReader {
     /// Every attribute name, any case, for matching module macros:
     /// `@registerAll` can name an attached macro the module declares.
     static func attributeNames(_ attributes: AttributeListSyntax) -> [String] {
-        SyntaxFacts.attributes(attributes).map(\.attributeName.trimmedDescription)
+        SyntaxFacts.attributes(attributes).map(writtenName)
     }
 
     /// Attribute names that are not built in: written with an uppercase
@@ -66,8 +66,19 @@ enum TypeDeclarationReader {
     /// Attributes inside `#if` clauses count, as every clause is walked (Spec §2.6).
     static func customAttributes(_ attributes: AttributeListSyntax) -> [String] {
         SyntaxFacts.attributes(attributes).compactMap { attribute in
-            let name = attribute.attributeName.trimmedDescription
+            let name = writtenName(attribute)
             return name.first?.isUppercase == true ? name : nil
         }
+    }
+
+    /// An attribute's name as written, but a simple name without backticks,
+    /// unless a dot in it would then read as a qualifier's.
+    private static func writtenName(_ attribute: AttributeSyntax) -> String {
+        let written = attribute.attributeName.trimmedDescription
+        guard let token = attribute.attributeName.as(IdentifierTypeSyntax.self)?.name, token.text == written else {
+            return written
+        }
+        let name = SyntaxFacts.name(token)
+        return name.contains(".") ? written : name
     }
 }

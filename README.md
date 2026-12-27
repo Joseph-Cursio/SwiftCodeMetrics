@@ -6,7 +6,7 @@ For every function in a file or declaration, it gives:
 
 - **Cognitive complexity (C)**: SonarSource's specification (v1.7), extended with explicit rules for Swift constructs such as `guard`, condition lists, `if case`, `try`/`await`, result builders and `#if`.
 - **Decision count (D)**: McCabe-style branch points, including `&&`, `||`, `??` and ternaries; `mccabe = D + 1`.
-- **SwiftLint-compatible count (SL)**: identical to SwiftLint 0.65.1's `cyclomatic_complexity`. The test suite checks this against SwiftLint itself on about 12,500 functions.
+- **SwiftLint-compatible count (SL)**: identical to SwiftLint 0.65.1's `cyclomatic_complexity`. The test suite checks this against SwiftLint itself on about 16,500 functions.
 
 Every score has an itemised breakdown that sums to it, with the line and column of each contributing construct.
 

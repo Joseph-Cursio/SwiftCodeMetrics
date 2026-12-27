@@ -4,27 +4,17 @@
 //
 //  Spec §16 v0.2 corpus checks: the function-level figures of §12.7 on the
 //  real code they were hand-counted from. Each test is skipped when its
-//  corpus is not on this machine.
+//  corpus is not on this machine (see `Corpus`).
 //
 
-import Foundation
 import SwiftCodeMetrics
 import Testing
 
 @Suite("Corpus checks (Spec §12.7)")
 struct CorpusCouplingTests {
-    private static let home = FileManager.default.homeDirectoryForCurrentUser.path
-    private static let syncUps = home + "/GitHub_projects/swift-composable-architecture/Examples/SyncUps/SyncUps"
-    private static let spl = home + "/xcode_projects/SwiftProjectLint/Sources/App"
-    private static let heap = home + "/GitHub_projects/swift-collections/Sources/HeapModule"
-
-    private static func exists(_ path: String) -> Bool {
-        FileManager.default.fileExists(atPath: path)
-    }
-
-    @Test("TCA SyncUpDetail.body: patterns excluded, implicit members and chains split", .enabled(if: exists(syncUps)))
+    @Test("TCA SyncUpDetail.body: patterns excluded, implicit members and chains split", .needs(.syncUps))
     func syncUpDetail() throws {
-        let analysis = Modules.analysis("SyncUps", Resolutions.files(under: Self.syncUps))
+        let analysis = try Corpus.syncUps.analysis()
         let body = try #require(analysis.functions.first { $0.key.description.contains("SyncUpDetail::var body") })
 
         #expect(body.fanOut?.fanOut == 8)
@@ -35,9 +25,9 @@ struct CorpusCouplingTests {
         #expect(Modules.keys(body, .chain) == ["chain.ifLet(_:action:)"])
     }
 
-    @Test("SwiftProjectLint ContentView: decoratedMainStack's chains, and one singleton", .enabled(if: exists(spl)))
+    @Test("SwiftProjectLint ContentView: decoratedMainStack's chains, and one singleton", .needs(.projectLintApp))
     func contentView() throws {
-        let analysis = Modules.analysis("App", Resolutions.files(under: Self.spl))
+        let analysis = try Corpus.projectLintApp.analysis()
         let records = analysis.functions.filter { $0.key.description.contains("App::ContentView::") }
         let stack = try #require(records.first { $0.name == "decoratedMainStack.get" })
 
@@ -48,10 +38,10 @@ struct CorpusCouplingTests {
 
     @Test(
         "swift-collections Heap.popMin: _HeapNode.root is a computed static, not a singleton",
-        .enabled(if: exists(heap))
+        .needs(.heapModule)
     )
     func heapPopMin() throws {
-        let analysis = Modules.analysis("HeapModule", Resolutions.files(under: Self.heap))
+        let analysis = try Corpus.heapModule.analysis()
         let popMin = try #require(
             analysis.functions.first { $0.key.description == "HeapModule::Heap::func popMin() -> Element?" }
         )

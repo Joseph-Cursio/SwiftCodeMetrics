@@ -62,7 +62,10 @@ enum ParityCheck {
         while let relative = enumerator.nextObject() as? String {
             let components = relative.split(separator: "/")
             if components.contains(where: { $0.hasPrefix(".") }) {
-                enumerator.skipDescendants()
+                // For a file this would skip the rest of its directory.
+                if enumerator.fileAttributes?[.type] as? FileAttributeType == .typeDirectory {
+                    enumerator.skipDescendants()
+                }
                 continue
             }
             if relative.hasSuffix(".swift") {

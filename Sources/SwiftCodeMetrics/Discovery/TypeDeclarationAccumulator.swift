@@ -247,11 +247,7 @@ struct TypeDeclarationAccumulator {
             return
         }
         let wrappers = TypeDeclarationReader.customAttributes(variable.attributes)
-        for attribute in SyntaxFacts.attributes(variable.attributes)
-        where attribute.attributeName.trimmedDescription.first?.isUppercase == true
-            && CompilerAttributes.names.contains(attribute.attributeName.trimmedDescription) == false {
-            collect(Syntax(attribute.attributeName), kind: .wrapper, isWeakOrUnowned: false)
-        }
+        readWrappers(variable.attributes)
         let shared = Self.sharedAnnotations(bindings)
         for (position, binding) in bindings.enumerated() {
             if let annotation = binding.typeAnnotation {
@@ -273,6 +269,24 @@ struct TypeDeclarationAccumulator {
                     attributeNames: wrappers,
                     typeText: shared[position]
                 ))
+            }
+        }
+    }
+
+    /// The types a stored property's attributes name. One not written with
+    /// an uppercase first letter may be the compiler's or a macro: it counts
+    /// only if this module declares a type of that name. Its generic
+    /// arguments are types either way.
+    private mutating func readWrappers(_ attributes: AttributeListSyntax) {
+        for attribute in SyntaxFacts.attributes(attributes) where CompilerAttributes.contains(attribute) == false {
+            guard let name = TypeSpelling.spelled(attribute.attributeName) else {
+                continue
+            }
+            let start = typeNames.count
+            collect(Syntax(attribute.attributeName), kind: .wrapper, isWeakOrUnowned: false)
+            // The whole name comes before the names in its arguments.
+            if name.components.first?.first?.isUppercase != true, typeNames.indices.contains(start) {
+                typeNames[start].mustBeDeclared = true
             }
         }
     }

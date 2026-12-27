@@ -13,6 +13,17 @@ import Testing
 
 @Suite("Module pass (Spec §7, §16)")
 struct ModulePassTests {
+    /// The most work the pass over swift-collections may do, in billions of
+    /// instructions (Spec §16, issue 19). In a release build it executes 24
+    /// in 1.6 s of processor time, so 30 is 2 s. A debug build executes 124;
+    /// its limit only leaves room for small changes. A new compiler or
+    /// swift-syntax version can move the counts: measure them again then.
+    #if DEBUG
+    private static let workLimit = 140.0
+    #else
+    private static let workLimit = 30.0
+    #endif
+
     @Test("the bundled platform table classifies the names §16 lists")
     func platformTable() {
         let table = PlatformTable.bundled
@@ -98,30 +109,31 @@ struct ModulePassTests {
     }
 
     @Test(
-        "the module pass over swift-collections takes under 2 s in a release build",
-        .needs(.allCollections)
+        "the module pass over swift-collections stays within its instruction limit",
+        .needs(.allCollections),
+        .enabled(if: InstructionCount.isAvailable, "needs a machine that counts instructions")
     )
-    func speed() throws {
-        let inputs = try Corpus.allCollections.withCheckout { root in
-            try FileManager.default.contentsOfDirectory(atPath: root).sorted().map { target in
-                Modules.input(target, Resolutions.files(under: root + "/" + target))
-            }
-        }
-        let clock = ContinuousClock()
-        let elapsed = clock.measure {
-            for input in inputs {
-                _ = SwiftCodeMetrics.analyzeModule(input)
-            }
-        }
-        print("swift-collections: \(inputs.map(\.files.count).reduce(0, +)) files in \(elapsed)")
+    func speed() async {
+        // In a process of its own, so the tests running beside it aren't
+        // counted. An error thrown there would show only as a failed exit.
+        await #expect(processExitsWith: .success) {
+            do {
+                let inputs = try Corpus.allCollections.withCheckout { root in
+                    try FileManager.default.contentsOfDirectory(atPath: root).sorted().map { target in
+                        Modules.input(target, Resolutions.files(under: root + "/" + target))
+                    }
+                }
+                let work = InstructionCount.billions {
+                    for input in inputs {
+                        _ = SwiftCodeMetrics.analyzeModule(input)
+                    }
+                }
 
-        // The spec's target is for optimised code (`swift test -c release`
-        // measured 1.1 s with the type pass); a debug build gets a loose bound
-        // against regressions, wide enough for the corpus suites running beside it.
-        #if DEBUG
-        #expect(elapsed < .seconds(30))
-        #else
-        #expect(elapsed < .seconds(2))
-        #endif
+                #expect(work > 1, "\(work) billion instructions: nothing was analysed")
+                #expect(work < Self.workLimit, "\(work) billion instructions")
+            } catch {
+                Issue.record(error)
+            }
+        }
     }
 }

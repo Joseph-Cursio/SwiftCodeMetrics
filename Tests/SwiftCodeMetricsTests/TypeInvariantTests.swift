@@ -13,39 +13,26 @@ import Testing
 
 @Suite("Type invariants (Spec §16 v0.3)")
 struct TypeInvariantTests {
-    private static let home = FileManager.default.homeDirectoryForCurrentUser.path
-    private static let corpora = [
-        ("HeapModule", home + "/GitHub_projects/swift-collections/Sources/HeapModule"),
-        ("NIOCore", home + "/GitHub_projects/swift-nio/Sources/NIOCore"),
-        ("SyncUps", home + "/GitHub_projects/swift-composable-architecture/Examples/SyncUps/SyncUps"),
-        ("App", home + "/xcode_projects/SwiftProjectLint/Sources/App")
-    ].filter { FileManager.default.fileExists(atPath: $0.1) }
-
     @Test("ce = ceProtocol + ceView + ceNamespace + ceConcrete; instance + static = nom; lcom4 ≤ |A|")
     func invariants() {
-        let analyses = [
+        expectInvariants([
             Modules.analysis("Shop", TypeExamples.shop),
             Modules.analysis("App", TypeExamples.session + TypeExamples.formatter),
             Modules.analysis("App", TypeExamples.app),
             Modules.analysis("App", TypeExamples.shapes)
-        ] + Self.corpora.map { Modules.analysis($0.0, Resolutions.files(under: $0.1)) }
-        var checked = 0
-        for type in analyses.flatMap(\.types) {
-            let coupling = type.coupling
-            #expect(
-                coupling.ceTotal == coupling.ceProtocol + coupling.ceView + coupling.ceNamespace + coupling.ceConcrete,
-                "\(type.key)"
-            )
-            #expect(type.sizes.instanceMembers + type.sizes.staticMembers == type.sizes.nom, "\(type.key)")
-            if let lcom4 = type.cohesion.lcom4 {
-                #expect(lcom4 <= type.cohesion.attributeCount, "\(type.key)")
-                #expect(type.cohesion.nullReason == nil, "\(type.key)")
-            } else {
-                #expect(type.cohesion.nullReason != nil, "\(type.key)")
-            }
-            checked += 1
-        }
-        #expect(checked > 0)
+        ])
+    }
+
+    @Test(
+        "the same invariants on real code",
+        .needs(.heapModule),
+        .needs(.nioCore),
+        .needs(.syncUps),
+        .needs(.projectLintApp)
+    )
+    func corpusInvariants() throws {
+        let corpora: [Corpus] = [.heapModule, .nioCore, .syncUps, .projectLintApp]
+        expectInvariants(try corpora.map { try $0.analysis() })
     }
 
     @Test("notApplicableKind wins for an enum, though it has no stored properties either")
@@ -100,6 +87,26 @@ struct TypeInvariantTests {
 
         #expect(type?.cohesion.nullReason == .noStateUse)
         #expect(type?.cohesion.isolatedMembers.count == 2)
+    }
+
+    private func expectInvariants(_ analyses: [ModuleAnalysis]) {
+        var checked = 0
+        for type in analyses.flatMap(\.types) {
+            let coupling = type.coupling
+            #expect(
+                coupling.ceTotal == coupling.ceProtocol + coupling.ceView + coupling.ceNamespace + coupling.ceConcrete,
+                "\(type.key)"
+            )
+            #expect(type.sizes.instanceMembers + type.sizes.staticMembers == type.sizes.nom, "\(type.key)")
+            if let lcom4 = type.cohesion.lcom4 {
+                #expect(lcom4 <= type.cohesion.attributeCount, "\(type.key)")
+                #expect(type.cohesion.nullReason == nil, "\(type.key)")
+            } else {
+                #expect(type.cohesion.nullReason != nil, "\(type.key)")
+            }
+            checked += 1
+        }
+        #expect(checked > 0)
     }
 
     private func type(_ name: String, _ source: String) -> TypeResult? {

@@ -33,8 +33,6 @@ struct ResolverTests {
         """)
     ]
 
-    private static let home = FileManager.default.homeDirectoryForCurrentUser.path
-
     @Test("a parameter shadows a static")
     func shadowing() {
         #expect(names("shadowed(total:)") == ["total local"])
@@ -81,10 +79,10 @@ struct ResolverTests {
 
     @Test(
         "Heap's _checkInvariants parameters shadow the computed min and max",
-        .enabled(if: FileManager.default.fileExists(atPath: home + "/GitHub_projects/swift-collections"))
+        .needs(.heapModule)
     )
-    func heapShadowing() {
-        let files = Resolutions.files(under: Self.home + "/GitHub_projects/swift-collections/Sources/HeapModule")
+    func heapShadowing() throws {
+        let files = try Corpus.heapModule.files()
         let resolved = Resolutions.names("HeapModule", files, function: "_checkInvariants(node:min:max:)")
 
         #expect(resolved.filter { ["min", "max"].contains($0.name) }.allSatisfy { $0.resolution == "local" })
@@ -93,10 +91,10 @@ struct ResolverTests {
 
     @Test(
         "MarkedCircularBuffer's setter variable shadows the index method",
-        .enabled(if: FileManager.default.fileExists(atPath: home + "/GitHub_projects/swift-nio"))
+        .needs(.nioCore)
     )
-    func nioShadowing() {
-        let files = Resolutions.files(under: Self.home + "/GitHub_projects/swift-nio/Sources/NIOCore")
+    func nioShadowing() throws {
+        let files = try Corpus.nioCore.files()
         let resolved = Resolutions.names(
             "NIOCore",
             files,
@@ -117,10 +115,10 @@ struct ResolverTests {
 
     @Test(
         "ContentView.body reaches its member inside a builder closure",
-        .enabled(if: FileManager.default.fileExists(atPath: home + "/xcode_projects/SwiftProjectLint"))
+        .needs(.projectLintApp)
     )
-    func builderClosure() {
-        let files = Resolutions.files(under: Self.home + "/xcode_projects/SwiftProjectLint/Sources/App")
+    func builderClosure() throws {
+        let files = try Corpus.projectLintApp.files()
         let resolved = Resolutions.names("App", files, function: "ContentView::var body: some View { get }")
 
         #expect(resolved.map { "\($0.name) \($0.resolution)" } == ["decoratedMainStack own"])

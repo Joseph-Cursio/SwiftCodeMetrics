@@ -13,9 +13,6 @@ import Testing
 
 @Suite("Module pass (Spec §7, §16)")
 struct ModulePassTests {
-    private static let collections = FileManager.default.homeDirectoryForCurrentUser.path
-        + "/GitHub_projects/swift-collections/Sources"
-
     @Test("the bundled platform table classifies the names §16 lists")
     func platformTable() {
         let table = PlatformTable.bundled
@@ -102,11 +99,14 @@ struct ModulePassTests {
 
     @Test(
         "the module pass over swift-collections takes under 2 s in a release build",
-        .enabled(if: FileManager.default.fileExists(atPath: collections))
+        .needs(.allCollections)
     )
     func speed() throws {
-        let targets = try FileManager.default.contentsOfDirectory(atPath: Self.collections).sorted()
-        let inputs = targets.map { Modules.input($0, Resolutions.files(under: Self.collections + "/" + $0)) }
+        let inputs = try Corpus.allCollections.withCheckout { root in
+            try FileManager.default.contentsOfDirectory(atPath: root).sorted().map { target in
+                Modules.input(target, Resolutions.files(under: root + "/" + target))
+            }
+        }
         let clock = ContinuousClock()
         let elapsed = clock.measure {
             for input in inputs {

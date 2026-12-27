@@ -147,7 +147,7 @@ struct FunctionResolver {
                 return .global(global)
             }
             if context.importsFoundation, isNSClassName(name) {
-                return .type(.platform(name))
+                return .type(.platform([name]))
             }
             return .type(resolved)
         }

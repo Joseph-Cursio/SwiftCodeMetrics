@@ -34,7 +34,9 @@ final class FileScopedTypes: SyntaxVisitor {
     /// file-scoped type: the type itself or any type it is nested in.
     static func isFileScoped(_ extendedType: String, in paths: Set<String>) -> Bool {
         var prefix = ""
-        for component in extendedType.split(separator: ".") {
+        // A dot inside backticks splits too, but the parts join up again, empty
+        // ones included (`0...9`), and no path ends inside backticks.
+        for component in extendedType.split(separator: ".", omittingEmptySubsequences: false) {
             prefix = prefix.isEmpty ? String(component) : prefix + "." + component
             if paths.contains(prefix) {
                 return true

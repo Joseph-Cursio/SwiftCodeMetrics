@@ -9,16 +9,17 @@
 enum TypeResolution: Equatable {
     /// More than one module type matched.
     case ambiguous
-    /// Not declared in the module or the platform table.
-    case external(String)
+    /// Not declared in the module or the platform table. Its path, not a
+    /// dotted name: a raw identifier such as `v1.0` can hold a dot.
+    case external([String])
     /// A generic parameter or associated type: not coupling.
     case genericParameter
     /// A module type.
     case module(TypeKey)
     /// A typealias whose target is not a named type, such as a function type.
     case opaqueAlias
-    /// In the platform table.
-    case platform(String)
+    /// In the platform table, by its path.
+    case platform([String])
     /// It names only module types it cannot reach (Spec §7.3 step 5).
     case unresolved
 

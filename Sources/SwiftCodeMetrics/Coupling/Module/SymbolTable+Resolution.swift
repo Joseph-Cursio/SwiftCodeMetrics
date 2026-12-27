@@ -245,13 +245,13 @@ extension SymbolTable {
                 }
                 current = found ?? .unresolved
 
-            case .platform(let name):
-                current = inGroup(name, component, context: context, visiting: &visiting)
-                    ?? .platform(name + "." + component)
+            case .platform(let path):
+                current = inGroup(path, component, context: context, visiting: &visiting)
+                    ?? .platform(path + [component])
 
-            case .external(let name):
-                current = inGroup(name, component, context: context, visiting: &visiting)
-                    ?? .external(name + "." + component)
+            case .external(let path):
+                current = inGroup(path, component, context: context, visiting: &visiting)
+                    ?? .external(path + [component])
 
             case .ambiguous, .genericParameter, .opaqueAlias, .unresolved:
                 return current
@@ -308,7 +308,6 @@ extension SymbolTable {
         context: ResolutionContext,
         visiting: inout Set<String>
     ) -> TypeResolution {
-        let dotted = rest.joined(separator: ".")
         if qualifier == module {
             return resolve(
                 SpelledType(components: rest, moduleSelector: nil),
@@ -318,7 +317,7 @@ extension SymbolTable {
         }
         let isPlatform = PlatformModules.harvested.contains(qualifier)
             || (qualifier == PlatformModules.xcTest && context.importsXCTest)
-        let isPlatformName = isPlatform && isPlatformType(dotted, rest.first, context: context)
+        let isPlatformName = isPlatform && isPlatformType(rest, context: context)
         guard let root = rest.first else {
             return .unresolved
         }
@@ -333,20 +332,19 @@ extension SymbolTable {
             }
         }
         // `Swift.String.Limits` reaches the module's type nested in the String group.
-        let start: TypeResolution = isPlatformName ? .platform(root) : .external(root)
+        let start: TypeResolution = isPlatformName ? .platform([root]) : .external([root])
         return descend(from: start, through: rest.dropFirst(), context: context, visiting: &visiting)
     }
 
     /// A module type nested in, or a typealias declared in, the group for
-    /// the platform or external type `name`.
+    /// the platform or external type at `base`.
     private func inGroup(
-        _ name: String,
+        _ base: [String],
         _ component: String,
         context: ResolutionContext,
         visiting: inout Set<String>
     ) -> TypeResolution? {
-        let base = name.split(separator: ".").map(String.init)
-        return groupNested(name, component, file: context.file)
+        groupNested(base, component, file: context.file)
             ?? groupAlias(base, component, context: context, visiting: &visiting)
     }
 
@@ -367,19 +365,24 @@ extension SymbolTable {
 
     /// A name the module does not declare.
     private func fallback(_ components: [String], context: ResolutionContext) -> TypeResolution {
-        let dotted = components.joined(separator: ".")
-        if isPlatformType(dotted, components.first, context: context) {
-            return .platform(dotted)
+        if isPlatformType(components, context: context) {
+            return .platform(components)
         }
         if let root = components.first, nestedNames.contains(root) {
             return .unresolved
         }
-        return .external(dotted)
+        return .external(components)
     }
 
-    /// Whether the platform table holds `dotted`, or its root.
-    func isPlatformType(_ dotted: String, _ root: String?, context: ResolutionContext) -> Bool {
-        let names = [dotted, root].compactMap(\.self)
+    /// Whether the platform table holds the type at `path`, or its root. No
+    /// platform type has a dot in one name, so the raw identifier
+    /// `String.Index` isn't the table's `String.Index`.
+    func isPlatformType(_ path: [String], context: ResolutionContext) -> Bool {
+        let plain = path.prefix { $0.contains(".") == false }
+        guard let root = plain.first else {
+            return false
+        }
+        let names = plain.count == path.count ? [path.joined(separator: "."), root] : [root]
         return names.contains { platform.types.contains($0) || (context.importsXCTest && platform.xcTest.contains($0)) }
     }
 

@@ -90,8 +90,8 @@ extension FunctionResolver {
         case .module(let key):
             key.path.joined(separator: ".")
 
-        case .external(let name), .platform(let name):
-            name
+        case .external(let path), .platform(let path):
+            path.joined(separator: ".")
 
         case .ambiguous, .genericParameter, .opaqueAlias, .unresolved:
             spelled

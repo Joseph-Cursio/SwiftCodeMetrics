@@ -2,28 +2,37 @@
 //  SymbolTable+Locals.swift
 //  SwiftCodeMetrics
 //
-//  Which local type a name reaches from where it is written (Spec §7.3).
+//  Which local type or typealias a name reaches from where it is written
+//  (Spec §7.3).
 //
 
 extension SymbolTable {
-    /// The local type that `name` reaches from `context` past its enclosing
-    /// types: the one of the innermost scope around the name.
-    func localType(_ name: String, from context: ResolutionContext) -> LocalType? {
-        localTypes(name, from: context).first
+    /// What `name` is declared as in the innermost scope around `context`
+    /// that declares it.
+    func localName(_ name: String, from context: ResolutionContext) -> LocalName? {
+        let names = localNames(name, from: context)
+        guard var found = names.first else {
+            return nil
+        }
+        // `#if` variants share a scope; outside the `#if`, a type hides an alias.
+        let variants = names.filter { $0.scope.bytes == found.scope.bytes }
+        found.type = variants.lazy.compactMap(\.type).first
+        found.aliases = variants.flatMap(\.aliases)
+        return found
     }
 
-    /// The enclosing types searched before `local`: the local ones it isn't
-    /// declared in. In a method of a local type, what the method declares is
-    /// nearer than the type's nested types; without a `local`, all of them are.
-    func types(nearerThan local: LocalType?, in context: ResolutionContext) -> ArraySlice<TypeKey> {
+    /// The enclosing types searched before what `scope` declares: the local
+    /// ones it isn't in. In a method of a local type, what the method declares
+    /// is nearer than the type's nested types; without a scope, all of them are.
+    func types(nearerThan scope: LocalScope?, in context: ResolutionContext) -> ArraySlice<TypeKey> {
         context.chain.prefix { type in
             guard type.localTo != nil else {
                 return false
             }
-            guard let local, let declaration = declaration(of: type, around: context) else {
+            guard let scope, let declaration = declaration(of: type, around: context) else {
                 return true
             }
-            return local.scope.bytes.start <= declaration.start
+            return scope.bytes.start <= declaration.start
         }
     }
 
@@ -32,9 +41,9 @@ extension SymbolTable {
         guard let name = path.first else {
             return nil
         }
-        return localTypes(name, from: context).lazy
-            .compactMap { local in
-                local.key.localTo.flatMap { self.locals[$0]?[local.key.path + path.dropFirst()] }
+        return localNames(name, from: context).lazy.compactMap(\.type)
+            .compactMap { type in
+                type.localTo.flatMap { self.locals[$0]?[type.path + path.dropFirst()] }
             }
             .first { self.declaration(of: $0, around: context) != nil }
     }
@@ -43,7 +52,7 @@ extension SymbolTable {
     func writtenPath(of key: TypeKey) -> [String] {
         guard let owner = key.localTo, let first = key.path.first,
               let name = entries[TypeKey(module: module, path: [first], file: nil, localTo: owner)]?
-                  .declarations.first?.scope?.name else {
+                  .declarations.first?.local?.name else {
             return key.path
         }
         return [name] + key.path.dropFirst()
@@ -54,13 +63,13 @@ extension SymbolTable {
         entries[key]?.declarations.first { $0.file == file }?.declaration.range.start
     }
 
-    /// The local types of a name that `context` sees, innermost scope first.
-    private func localTypes(_ name: String, from context: ResolutionContext) -> [LocalType] {
+    /// The local declarations of a name that `context` sees, innermost scope first.
+    private func localNames(_ name: String, from context: ResolutionContext) -> [LocalName] {
         guard let offset = context.offset else {
             return []
         }
-        return (localTypesByFile[context.file]?[name] ?? [])
-            .filter { $0.scope.isVisible(at: offset) }
+        return (localNames[context.file]?[name] ?? [])
+            .filter { $0.scope.isVisible(at: offset) && $0.scope.isCompiled(with: context.origin ?? offset) }
             .sorted { $0.scope.bytes.start > $1.scope.bytes.start }
     }
 

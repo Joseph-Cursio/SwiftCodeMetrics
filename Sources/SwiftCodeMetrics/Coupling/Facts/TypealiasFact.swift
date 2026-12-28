@@ -29,4 +29,13 @@ struct TypealiasFact: Codable, Hashable {
     var genericParameters: [String]
     /// The function that owns `typePath`, when the alias is in a local type.
     var localTo: MemberKey?
+    /// Its place, when it is declared in a function's body or closures.
+    var local: LocalAliasFact?
+
+    /// What sets it apart from every alias it can expand to, to stop at cycles.
+    var identity: String {
+        let place = local.map { "|\($0.offset)" } ?? ""
+        let owner = localTo.map { $0.text + "|" } ?? ""
+        return file + "|" + owner + typePath.joined(separator: ".") + "|" + name + place
+    }
 }

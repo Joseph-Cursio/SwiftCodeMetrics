@@ -85,7 +85,7 @@ struct FunctionResolver {
     }
 
     /// This resolver for a name written at `offset`, which decides the local
-    /// types the name can reach.
+    /// types and typealiases the name can reach.
     func at(_ offset: Int) -> Self {
         var moved = self
         moved.context.offset = offset

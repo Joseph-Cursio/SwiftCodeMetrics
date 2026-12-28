@@ -35,7 +35,7 @@ extension FunctionCollector {
             path: path,
             extensionPathLength: lexical.extensionPathLength,
             localTo: lexical.localOwner,
-            scope: local,
+            local: local,
             enclosingTypePath: lexical.enclosingTypePath,
             enclosingLocalOwner: lexical.enclosingLocalOwner,
             kind: kind,
@@ -66,7 +66,7 @@ extension FunctionCollector {
         _ name: String,
         at node: Syntax,
         in lexical: LexicalPosition
-    ) -> LocalTypeScope? {
+    ) -> LocalTypeFact? {
         guard let owner = lexical.localOwner, lexical.typePath.isEmpty else {
             return nil
         }
@@ -78,11 +78,10 @@ extension FunctionCollector {
             localTypeScopes[key] = scopes
         }
         let place = (scopes.firstIndex(of: scope.id) ?? 0) + 1
-        return LocalTypeScope(
+        return LocalTypeFact(
             name: name,
             pathName: place == 1 ? name : name + " #\(place)",
-            bytes: SyntaxFacts.bytes(of: scope),
-            otherClauses: SyntaxFacts.otherClauses(around: node, in: scope).map(SyntaxFacts.bytes(of:))
+            scope: SyntaxFacts.localScope(of: node)
         )
     }
 
@@ -135,9 +134,20 @@ extension FunctionCollector {
         }
     }
 
-    /// Records a top-level typealias.
+    /// Records a top-level or local typealias; a type records its members'.
     func recordTypealias(_ node: TypeAliasDeclSyntax) {
-        let alias = MemberFacts.typealiasFact(node, typePath: [], file: context.file ?? "", localTo: nil)
+        let isLocal = SyntaxFacts.isLocal(Syntax(node))
+        guard isLocal || scopes.isEmpty else {
+            return
+        }
+        var alias = MemberFacts.typealiasFact(node, typePath: [], file: context.file ?? "", localTo: nil)
+        if isLocal {
+            alias.local = LocalAliasFact(
+                scope: SyntaxFacts.localScope(of: Syntax(node)),
+                offset: node.positionAfterSkippingLeadingTrivia.utf8Offset,
+                genericParameters: lexicalPosition().genericParameters
+            )
+        }
         declarations.typealiases.append(alias)
     }
 

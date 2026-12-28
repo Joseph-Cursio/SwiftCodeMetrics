@@ -36,7 +36,7 @@ extension SymbolTable {
         var visiting: Set<String> = []
         var current = (type, context)
         while let alias = aliasTarget(for: current.0, from: current.1) {
-            let identity = alias.file + "|" + alias.typePath.joined(separator: ".") + "|" + alias.name
+            let identity = alias.identity
             guard visiting.insert(identity).inserted else {
                 return false
             }
@@ -60,7 +60,7 @@ extension SymbolTable {
         guard let alias = aliasTarget(for: type, from: context) else {
             return []
         }
-        let identity = alias.file + "|" + alias.typePath.joined(separator: ".") + "|" + alias.name
+        let identity = alias.identity
         // Only aliases on the current path stop the walk: a diamond expands twice.
         guard visiting.insert(identity).inserted else {
             return []

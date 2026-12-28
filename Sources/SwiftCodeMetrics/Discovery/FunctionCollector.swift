@@ -254,9 +254,7 @@ final class FunctionCollector: SyntaxVisitor {
     }
 
     override func visit(_ node: TypeAliasDeclSyntax) -> SyntaxVisitorContinueKind {
-        if scopes.isEmpty {
-            recordTypealias(node)
-        }
+        recordTypealias(node)
         return .skipChildren
     }
 

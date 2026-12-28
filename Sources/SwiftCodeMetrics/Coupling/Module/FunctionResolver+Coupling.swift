@@ -221,7 +221,7 @@ extension FunctionResolver {
             var visited: Set<String> = []
             var current = (spelled: spelled, escaping: escaping, context: context)
             while let alias = table.aliasTarget(for: current.spelled, from: current.context),
-                  visited.insert(alias.file + "|" + alias.typePath.joined(separator: ".") + "|" + alias.name).inserted {
+                  visited.insert(alias.identity).inserted {
                 switch alias.closure {
                 case .function(let escapes):
                     return current.escaping || escapes ? .escaping : .nonEscaping

@@ -28,8 +28,8 @@ final class SymbolTable {
     private(set) var byPath: [[String]: [TypeKey]] = [:]
     /// Local types by owning function, then path.
     private(set) var locals: [MemberKey: [[String]: TypeKey]] = [:]
-    /// The local types a scope declares, by file, then name as written.
-    private(set) var localTypesByFile: [String: [String: [LocalType]]] = [:]
+    /// Local types and typealiases, by file, then name as written.
+    private(set) var localNames: [String: [String: [LocalName]]] = [:]
     /// Top-level typealiases by name.
     private(set) var aliases: [String: [TypealiasFact]] = [:]
     /// Simple names of every nested type, to tell unreachable from external.
@@ -71,7 +71,12 @@ final class SymbolTable {
                 freeFunctions[function.name, default: []].append(function)
             }
             for alias in file.declarations.typealiases {
-                aliases[alias.name, default: []].append(alias)
+                if let local = alias.local {
+                    localNames[alias.file, default: [:]][alias.name, default: []]
+                        .append(LocalName(scope: local.scope, aliases: [alias]))
+                } else {
+                    aliases[alias.name, default: []].append(alias)
+                }
             }
             macroNames.formUnion(file.declarations.macroNames)
             importedModules.formUnion(file.imports.map(\.module))
@@ -142,8 +147,9 @@ final class SymbolTable {
             file: fact.isFileScoped && fact.localTo == nil ? fact.file : nil,
             localTo: fact.localTo
         )
-        if let scope = fact.scope {
-            localTypesByFile[fact.file, default: [:]][scope.name, default: []].append(LocalType(key: key, scope: scope))
+        if let local = fact.local {
+            localNames[fact.file, default: [:]][local.name, default: []]
+                .append(LocalName(scope: local.scope, type: key))
         }
         if var entry = entries[key], entry.kind != .extensionGroup {
             entry.members += fact.members

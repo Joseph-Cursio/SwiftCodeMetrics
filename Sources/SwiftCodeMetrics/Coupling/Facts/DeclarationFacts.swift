@@ -16,7 +16,7 @@ public struct DeclarationFacts: Sendable, Codable, Hashable {
     var globals: [GlobalFact] = []
     /// Top-level function names.
     var freeFunctions: [FreeFunctionFact] = []
-    /// Top-level typealiases.
+    /// Top-level and local typealiases.
     var typealiases: [TypealiasFact] = []
     /// Names of `macro` declarations (Spec §9.1 `hasKnownAttachedMacro`).
     var macroNames: [String] = []

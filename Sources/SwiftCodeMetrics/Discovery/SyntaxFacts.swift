@@ -169,6 +169,15 @@ enum SyntaxFacts {
         return current
     }
 
+    /// Where a local declaration can be named.
+    static func localScope(of declaration: Syntax) -> LocalScope {
+        let scope = statementScope(of: declaration)
+        return LocalScope(
+            bytes: bytes(of: scope),
+            otherClauses: otherClauses(around: declaration, in: scope).map(bytes(of:))
+        )
+    }
+
     /// The other clauses of each `#if` between `node` and `scope`.
     static func otherClauses(around node: Syntax, in scope: Syntax) -> [Syntax] {
         var clauses: [Syntax] = []

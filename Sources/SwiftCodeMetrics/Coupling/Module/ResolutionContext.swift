@@ -23,7 +23,10 @@ struct ResolutionContext {
     /// For a function whose own type is unresolved: the types around it,
     /// searched after the chain.
     var enclosingChain: [TypeKey] = []
-    /// Where the name is written, which decides the local types it can see;
-    /// nil sees none.
+    /// Where the name is written, which decides the local types and
+    /// typealiases it can see; nil sees none.
     var offset: Int?
+    /// In a local typealias's target: where the name that led there is
+    /// written, whose `#if` clause rules out the other ones.
+    var origin: Int?
 }

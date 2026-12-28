@@ -50,4 +50,9 @@ struct RawTypeName: Codable, Hashable {
             resolution: .unresolved
         )
     }
+
+    /// Whether it is written in `bytes` and starts with one of `roots`.
+    func isWritten(in bytes: ByteRange, from roots: [String]) -> Bool {
+        bytes.contains(offset) && type.moduleSelector == nil && type.components.first.map(roots.contains) == true
+    }
 }

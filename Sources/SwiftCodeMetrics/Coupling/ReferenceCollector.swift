@@ -292,6 +292,12 @@ final class ReferenceCollector: OwnBodyVisitor {
         return .visitChildren
     }
 
+    /// A local typealias's own generic parameters are not references.
+    override func visitPost(_ node: TypeAliasDeclSyntax) {
+        let parameters = TypeSpelling.names(of: node.genericParameterClause)
+        typeNames.removeAll { $0.isWritten(in: SyntaxFacts.bytes(of: Syntax(node)), from: parameters) }
+    }
+
     /// Records a written type name.
     private func addType(_ type: TypeSyntax) {
         guard let spelled = TypeSpelling.spelled(type) else {

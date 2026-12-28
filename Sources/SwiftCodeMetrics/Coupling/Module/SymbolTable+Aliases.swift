@@ -26,14 +26,21 @@ extension SymbolTable {
             return memberAlias(components, from: context)
         }
         // The §7.3 order, from the inside out: the chain, with each local
-        // type where its scope puts it, then module top level.
-        let local = localType(name, from: context)
-        let nearer = types(nearerThan: local, in: context)
+        // name where its scope puts it, then module top level.
+        let local = localName(name, from: context)
+        let nearer = types(nearerThan: local?.scope, in: context)
         if let found = chainAlias(name, in: nearer, from: context.file) {
             return found
         }
-        if local != nil {
-            return nil
+        if let local {
+            // Each `#if` variant's target resolves in its own clause.
+            let targets = local.aliases.map { alias in
+                alias.target.map { resolve($0, from: position(of: alias, from: context)) }
+            }
+            guard local.type == nil, targets.allSatisfy({ $0 == targets.first }) else {
+                return nil
+            }
+            return commonAlias(of: local.aliases)
         }
         if let found = chainAlias(name, in: context.chain.dropFirst(nearer.count), from: context.file) {
             return found
@@ -41,8 +48,12 @@ extension SymbolTable {
         if visible(byPath[[name]] ?? [], from: context.file).isEmpty == false {
             return nil
         }
-        let aliases = visibleAliases(name, from: context.file)
-        // `#if` variants with different targets name no one alias.
+        return commonAlias(of: visibleAliases(name, from: context.file))
+    }
+
+    /// The alias its declarations agree on: `#if` variants with different
+    /// targets name no one alias.
+    private func commonAlias(of aliases: [TypealiasFact]) -> TypealiasFact? {
         guard let first = aliases.first,
               aliases.allSatisfy({ alias in
                   alias.target == first.target && alias.closure == first.closure

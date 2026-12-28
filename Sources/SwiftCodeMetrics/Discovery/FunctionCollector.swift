@@ -156,8 +156,8 @@ final class FunctionCollector: SyntaxVisitor {
         popScope(owner: node.id)
     }
 
-    /// A member variable's or a type's own attribute arguments
-    /// (`@Clamped({ ... })`, `@Suite(.enabled(if: { ... }()))`) are a key
+    /// The attribute arguments of a type, a member variable, a global, an
+    /// enum case or an associated type (`@Clamped({ ... })`) are a key
     /// context, like an initial value: functions in them are not members.
     /// Attributes inside `#if` count; the outermost list opens the context.
     override func visit(_ node: AttributeListSyntax) -> SyntaxVisitorContinueKind {

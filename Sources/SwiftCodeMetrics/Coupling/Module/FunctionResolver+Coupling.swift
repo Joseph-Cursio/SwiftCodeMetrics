@@ -21,7 +21,7 @@ extension FunctionResolver {
     func commonCoupling() -> CommonCoupling {
         var tally = CouplingTally()
         for name in raw.names {
-            countName(name, into: &tally)
+            at(name.offset).countName(name, into: &tally)
         }
         for call in raw.calls {
             if case .qualified(let base, _) = call.shape, isThisModule(base),
@@ -31,7 +31,7 @@ extension FunctionResolver {
             guard case .bare(let lookup) = call.shape else {
                 continue
             }
-            switch resolveValue(call.name, lookup: lookup) {
+            switch at(call.offset).resolveValue(call.name, lookup: lookup) {
             case .global(let global):
                 tally.addGlobal(global)
 
@@ -45,7 +45,7 @@ extension FunctionResolver {
             }
         }
         for read in raw.memberReads {
-            countMemberRead(read, into: &tally)
+            at(read.offset).countMemberRead(read, into: &tally)
         }
         return tally.result
     }
@@ -82,7 +82,7 @@ extension FunctionResolver {
 
     /// The type references, resolved; generic parameters are dropped.
     func typeReferences() -> [TypeReference] {
-        raw.typeNames.flatMap(expandedReferences(for:))
+        raw.typeNames.flatMap { at($0.offset).expandedReferences(for: $0) }
     }
 
     /// One type name's references: the name itself, or each type a typealias

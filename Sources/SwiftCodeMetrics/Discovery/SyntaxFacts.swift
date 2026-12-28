@@ -155,6 +155,20 @@ enum SyntaxFacts {
         placement(ofDeclaration: declaration) == .local
     }
 
+    /// The statements among which a local declaration's name is visible: the
+    /// innermost body, closure or `case` around it. The clauses of a `#if`
+    /// belong to the scope the `#if` is in.
+    static func statementScope(of declaration: Syntax) -> Syntax {
+        var current = declaration
+        while let parent = current.parent {
+            if current.is(CodeBlockItemListSyntax.self), parent.is(IfConfigClauseSyntax.self) == false {
+                return current
+            }
+            current = parent
+        }
+        return current
+    }
+
     /// Where a declaration sits.
     private static func placement(ofDeclaration declaration: Syntax) -> Placement {
         var node = declaration.parent

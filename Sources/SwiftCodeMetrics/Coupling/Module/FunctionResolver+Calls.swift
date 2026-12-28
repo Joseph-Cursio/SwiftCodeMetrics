@@ -10,7 +10,7 @@ extension FunctionResolver {
     func fanOut() -> FanOut {
         var grouped: [String: (site: CallSite, count: Int)] = [:]
         for call in raw.calls {
-            guard let site = callSite(call) else {
+            guard let site = at(call.offset).callSite(call) else {
                 continue
             }
             if let existing = grouped[site.key] {

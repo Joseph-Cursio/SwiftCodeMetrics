@@ -25,4 +25,7 @@ struct ResolutionContext {
     /// For a function whose own type is unresolved: the types around it,
     /// searched after the chain.
     var enclosingChain: [TypeKey] = []
+    /// Where the name is written, which decides the local types it can see;
+    /// nil sees every one.
+    var offset: Int?
 }

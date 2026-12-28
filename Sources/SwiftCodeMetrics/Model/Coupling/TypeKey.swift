@@ -11,6 +11,8 @@ public struct TypeKey: Hashable, Sendable, Codable, CustomStringConvertible {
     /// The module.
     public var module: String
     /// The nominal path, generic arguments stripped: `["Heap", "_UnsafeHandle"]`.
+    /// When several scopes of one function declare a type of the same name,
+    /// the later ones have a number: `["Slot #2"]`.
     public var path: [String]
     /// The file, only for a `private` or `fileprivate` type that isn't local.
     public var file: String?

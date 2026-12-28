@@ -17,9 +17,9 @@ struct MemberFacts {
     /// The associated types found.
     private(set) var associatedTypes: [String] = []
 
-    /// The type's simple name, for the singleton test.
-    private let typeName: String
-    /// The lexical path members are declared in.
+    /// The type's path as code writes it, for the singleton test.
+    private let writtenPath: [String]
+    /// The path members are declared in, where a local type can have a number.
     private let typePath: [String]
     /// The declaring file.
     private let file: String
@@ -31,14 +31,14 @@ struct MemberFacts {
     /// Reads `block`.
     init(
         _ block: MemberBlockSyntax,
-        typeName: String,
+        writtenPath: [String],
         typePath: [String],
         file: String,
         localTo: MemberKey?,
         module: String
     ) {
         self.module = module
-        self.typeName = typeName
+        self.writtenPath = writtenPath
         self.typePath = typePath
         self.file = file
         self.localTo = localTo
@@ -99,7 +99,11 @@ struct MemberFacts {
     /// Whether `value` is `T(...)`, `T.init(...)`, `Self(...)` or `.init(...)`
     /// (Spec §8.2). A baseless `.init(...)` builds the annotated type, so it
     /// counts only with no annotation or one naming `T` or `Self`.
-    private static func initializesOwnType(_ value: ExprSyntax?, annotation: TypeSyntax?, typePath: [String]) -> Bool {
+    private static func initializesOwnType(
+        _ value: ExprSyntax?,
+        annotation: TypeSyntax?,
+        writtenPath: [String]
+    ) -> Bool {
         guard let call = value?.as(FunctionCallExprSyntax.self) else {
             return false
         }
@@ -107,7 +111,7 @@ struct MemberFacts {
         if let access = callee.as(MemberAccessExprSyntax.self),
            access.declName.baseName.tokenKind == .keyword(.`init`) {
             guard let base = access.base else {
-                return annotation.map { namesOwnType($0, typePath: typePath) } ?? true
+                return annotation.map { namesOwnType($0, writtenPath: writtenPath) } ?? true
             }
             callee = base
         }
@@ -119,15 +123,16 @@ struct MemberFacts {
             return false
         }
         // The path is prefixed with the module, so `Lib.Manager()` matches too.
-        return names.count <= typePath.count && Array(typePath.suffix(names.count)) == names
+        return names.count <= writtenPath.count && Array(writtenPath.suffix(names.count)) == names
     }
 
     /// Whether a type annotation names `Self` or `T` by a suffix of its path.
-    private static func namesOwnType(_ annotation: TypeSyntax, typePath: [String]) -> Bool {
+    private static func namesOwnType(_ annotation: TypeSyntax, writtenPath: [String]) -> Bool {
         guard let names = TypeSpelling.spelled(annotation)?.components else {
             return false
         }
-        return names == ["Self"] || (names.count <= typePath.count && Array(typePath.suffix(names.count)) == names)
+        return names == ["Self"]
+            || (names.count <= writtenPath.count && Array(writtenPath.suffix(names.count)) == names)
     }
 
     /// Reads one member list, descending into `#if` clauses.
@@ -206,7 +211,7 @@ struct MemberFacts {
                 && Self.initializesOwnType(
                     binding.initializer?.value,
                     annotation: binding.typeAnnotation?.type,
-                    typePath: [module] + typePath
+                    writtenPath: [module] + writtenPath
                 )
             for name in Self.names(in: binding.pattern) {
                 members.append(MemberFact(

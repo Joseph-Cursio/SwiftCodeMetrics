@@ -191,12 +191,12 @@ struct TypePass {
             // Inheritance-clause names and generic constraints resolve outside the type's body.
             let isOutside = name.inheritanceEntry != nil || name.isInGenericClause
             let nameResolver = isOutside ? site.clauseResolver : resolver
-            guard let reference = nameResolver.typeReference(for: name) else {
+            guard let reference = nameResolver.at(name.offset).typeReference(for: name) else {
                 // `struct Client: Services` where `Services = Fetching & Caching`;
                 // elsewhere, `let deps: Services` names each member with its own kind.
                 let members = name.edgeKind == .inheritance
                     ? compositionMembers(of: name, resolver: nameResolver, owner: owner)
-                    : nameResolver.expandedReferences(for: name)
+                    : nameResolver.at(name.offset).expandedReferences(for: name)
                 // A generic argument of an entry takes the entry's kind: `BaseViewModel<any Deps>`.
                 let entryKind = name.inheritanceEntry.flatMap { entryKinds[$0] }
                 for member in members {

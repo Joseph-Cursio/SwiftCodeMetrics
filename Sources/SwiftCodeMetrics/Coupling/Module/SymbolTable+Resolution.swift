@@ -116,10 +116,8 @@ extension SymbolTable {
         if let found = chainType(name, in: localChain, context: context, visiting: &visiting) {
             return found
         }
-        for owner in context.localOwners {
-            if let local = locals[owner]?[[name]] {
-                return .module(local)
-            }
+        if let local = localType(name, from: context) {
+            return .module(local)
         }
         let outerChain = context.chain.dropFirst(localChain.count) + context.enclosingChain
         if let found = chainType(name, in: outerChain[...], context: context, visiting: &visiting) {
@@ -297,7 +295,8 @@ extension SymbolTable {
                 ?? context.importsFoundation,
             chain: chain,
             genericParameters: generics,
-            localOwners: localOwners
+            localOwners: localOwners,
+            offset: owner.flatMap { declarationOffset(of: $0, in: alias.file) }
         )
     }
 

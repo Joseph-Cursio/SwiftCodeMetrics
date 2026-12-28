@@ -9,6 +9,8 @@
 struct LexicalPosition {
     /// The type path since the last record.
     var typePath: [String] = []
+    /// `typePath` as code writes it, without the numbers of local types.
+    var writtenPath: [String] = []
     /// How many leading components an extension contributed.
     var extensionPathLength = 0
     /// Whether any type on the path is file-scoped.
@@ -36,6 +38,7 @@ struct LexicalPosition {
         position.enclosingTypePath = typePath
         position.enclosingLocalOwner = localOwner
         position.typePath = []
+        position.writtenPath = []
         position.extensionPathLength = 0
         position.isFileScoped = false
         position.localOwner = owner

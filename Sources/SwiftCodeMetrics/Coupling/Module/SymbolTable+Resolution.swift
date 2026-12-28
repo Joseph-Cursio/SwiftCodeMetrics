@@ -85,15 +85,27 @@ extension SymbolTable {
         return fallback(components, context: context)
     }
 
-    /// `Module.Name` written with a dot, when the root is a known module
-    /// that no module type shadows.
+    /// Whether `root` names a module where `context` is: a known one that no
+    /// top-level or local declaration or generic parameter hides.
+    func isModuleName(_ root: String, from context: ResolutionContext) -> Bool {
+        guard context.knownModules.contains(root), context.genericParameters.contains(root) == false,
+              localName(root, from: context) == nil, visible(byPath[[root]] ?? [], from: context.file).isEmpty,
+              visibleAliases(root, from: context.file).isEmpty else {
+            return false
+        }
+        var visiting: Set<String> = []
+        return context.membersHideModules == false
+            || resolveRoot(root, context: context, visiting: &visiting) == nil
+    }
+
+    /// `Module.Name` written with a dot, when the root names a module.
     private func resolveDotted(
         _ components: [String],
         context: ResolutionContext,
         visiting: inout Set<String>
     ) -> TypeResolution? {
-        guard components.count > 1, let root = components.first, context.knownModules.contains(root),
-              visible(byPath[[root]] ?? [], from: context.file).isEmpty else {
+        guard components.count > 1, let root = components.first,
+              isModuleName(root, from: context) else {
             return nil
         }
         // A type nested in a group that keeps its written path: `extension Swift.Result { struct Box }`.

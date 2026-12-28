@@ -46,10 +46,25 @@ extension FunctionResolver {
         return MemberCall(name: String(written[..<open]), labels: inside.split(separator: ":").map(String.init))
     }
 
-    /// Whether a key path root names the type: `Self`, or a suffix of its
-    /// path as code writes it.
-    private static func isOwnRoot(_ root: [String], writtenPath: [String]) -> Bool {
-        root == ["Self"] || (root.count <= writtenPath.count && Array(writtenPath.suffix(root.count)) == root)
+    /// Whether a key path's leading names are `owner`: they resolve to it, or
+    /// to nothing definite (`#if` variants, an extension of an unknown type)
+    /// and end its path as code writes it.
+    private static func names(
+        _ type: SpelledType,
+        _ owner: TypeKey,
+        as resolution: TypeResolution,
+        writtenPath: [String]
+    ) -> Bool {
+        switch resolution {
+        case .module(let key):
+            return key == owner
+
+        case .ambiguous, .unresolved:
+            return type.moduleSelector == nil && writtenPath.suffix(type.components.count) == type.components[...]
+
+        case .external, .genericParameter, .opaqueAlias, .platform:
+            return false
+        }
     }
 
     /// A `super.name`: a compound `super.f(y:)` by its base name, and an
@@ -140,17 +155,30 @@ extension FunctionResolver {
                 }
             }
         }
-        let writtenPath = table.writtenPath(of: owner)
-        for keyPath in raw.cohesion.keyPaths {
-            if keyPath.root.isEmpty {
-                references.rootlessKeyPaths.insert(keyPath.firstComponent)
-            } else if Self.isOwnRoot(keyPath.root, writtenPath: writtenPath) {
-                references.keyPathMembers.insert(keyPath.firstComponent)
-            }
-        }
+        classifyKeyPaths(of: owner, into: &references)
         references.wholeSelf = raw.cohesion.wholeSelfUses > 0
         references.selfSubscript = raw.cohesion.selfSubscriptUses > 0
         return references
+    }
+
+    /// The properties of `owner` that key paths name (rule 5).
+    private func classifyKeyPaths(of owner: TypeKey, into references: inout SelfReferences) {
+        let writtenPath = table.writtenPath(of: owner)
+        for keyPath in raw.cohesion.keyPaths {
+            guard let root = keyPath.root else {
+                references.rootlessKeyPaths.formUnion(keyPath.members.prefix(1))
+                continue
+            }
+            // `\Slot.Part.size` in `Slot.Part`: the property after the names of the type.
+            let position = at(keyPath.offset).context.forKeyPath
+            for (index, member) in keyPath.members.enumerated() {
+                var type = root
+                type.components += keyPath.members.prefix(index)
+                if Self.names(type, owner, as: table.resolve(type, from: position), writtenPath: writtenPath) {
+                    references.keyPathMembers.insert(member)
+                }
+            }
+        }
     }
 
     /// The member names of `owner` and its in-module superclasses.

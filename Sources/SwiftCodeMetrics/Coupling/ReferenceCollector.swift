@@ -190,14 +190,10 @@ final class ReferenceCollector: OwnBodyVisitor {
         return .visitChildren
     }
 
-    /// A key path's root and first property component (Spec §9.3 rule 5).
+    /// A key path's root and the names after it (Spec §9.3 rule 5).
     override func visit(_ node: KeyPathExprSyntax) -> SyntaxVisitorContinueKind {
-        if case .property(let property)? = node.components.first?.component {
-            let root = node.root.flatMap { TypeSpelling.spelled($0)?.components } ?? []
-            cohesion.keyPaths.append(RawKeyPath(
-                root: root,
-                firstComponent: SyntaxFacts.name(property.declName.baseName)
-            ))
+        if let keyPath = KeyPathReader.keyPath(node) {
+            cohesion.keyPaths.append(keyPath)
         }
         return .visitChildren
     }
@@ -308,7 +304,8 @@ final class ReferenceCollector: OwnBodyVisitor {
             edgeKind: edgeKind,
             offset: offset(type),
             isCandidate: false,
-            lookup: []
+            lookup: [],
+            trailingMembers: KeyPathReader.members(after: type)
         ))
     }
 

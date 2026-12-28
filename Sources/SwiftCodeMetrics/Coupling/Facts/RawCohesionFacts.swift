@@ -13,7 +13,7 @@ struct RawCohesionFacts: Codable, Hashable {
     var superMembers: [String] = []
     /// Shorthand bindings `if let a` and `guard let a`, looked up at the condition.
     var shorthandBindings: [RawName] = []
-    /// Key paths: their root as written (empty when rootless) and first property component.
+    /// Key paths: their root as parsed and the names after it.
     var keyPaths: [RawKeyPath] = []
     /// Uses of `self` as a whole value (Spec §9.3 rule 6).
     var wholeSelfUses = 0

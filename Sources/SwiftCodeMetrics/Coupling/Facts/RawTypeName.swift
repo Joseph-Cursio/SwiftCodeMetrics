@@ -29,8 +29,9 @@ struct RawTypeName: Codable, Hashable {
     var mustBeDeclared = false
     /// For a stored property's type name: whether the property is `weak` or `unowned`.
     var isWeakOrUnowned = false
-    /// For an expression candidate `A.B.C`: the uppercase member names after
-    /// it, so the reference targets the nested type `A.B` (Spec §7.3 step 4).
+    /// For an expression candidate `A.B.C`, the uppercase member names after
+    /// it, and for a key path's root, every name after it, so the reference
+    /// targets the nested type `A.B` (Spec §7.3 step 4).
     var trailingMembers: [String] = []
     /// For a name in an inheritance clause: the index of its entry, whose
     /// first name decides the edge kind of all of them.

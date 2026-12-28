@@ -90,8 +90,8 @@ extension SymbolTable {
         if let selector = spelled.moduleSelector {
             return (selector, spelled.components)
         }
-        guard spelled.components.count > 1, let root = spelled.components.first, context.knownModules.contains(root),
-              visible(byPath[[root]] ?? [], from: context.file).isEmpty else {
+        guard spelled.components.count > 1, let root = spelled.components.first,
+              isModuleName(root, from: context) else {
             return nil
         }
         return (root, Array(spelled.components.dropFirst()))

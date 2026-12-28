@@ -17,8 +17,6 @@ struct LexicalPosition {
     var isFileScoped = false
     /// The record that owns the path, when the types are local.
     var localOwner: MemberKey?
-    /// Every enclosing record, nearest last.
-    var enclosingRecords: [MemberKey] = []
     /// Generic parameters visible here.
     var genericParameters: [String] = []
     /// Set when a record is the innermost scope: a type declared next starts

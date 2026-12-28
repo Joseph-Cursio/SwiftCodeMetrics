@@ -47,8 +47,7 @@ extension FunctionCollector {
             firstEntryCount: firstEntry.count,
             members: facts.members,
             typealiases: facts.typealiases,
-            declaration: TypeDeclarationReader.read(node, writtenName: node.name.text),
-            enclosingRecords: lexical.enclosingRecords
+            declaration: TypeDeclarationReader.read(node, writtenName: node.name.text)
         ))
         pushType(
             name: node.name.text,
@@ -82,8 +81,8 @@ extension FunctionCollector {
         return LocalTypeScope(
             name: name,
             pathName: place == 1 ? name : name + " #\(place)",
-            file: context.file ?? "",
-            bytes: ByteRange(start: scope.position.utf8Offset, end: scope.endPosition.utf8Offset)
+            bytes: SyntaxFacts.bytes(of: scope),
+            otherClauses: SyntaxFacts.otherClauses(around: node, in: scope).map(SyntaxFacts.bytes(of:))
         )
     }
 
@@ -174,7 +173,6 @@ extension FunctionCollector {
                 let owner = record.draftIndex.map { drafts[$0].key }
                     ?? MemberKey(module: context.module, text: "<context> " + record.fullKey)
                 pendingOwner = owner
-                position.enclosingRecords.append(owner)
                 position.genericParameters += record.genericParameters
 
             case .type(let type):
@@ -228,7 +226,6 @@ extension FunctionCollector {
                 typePath: position.typePath,
                 extensionPathLength: position.extensionPathLength,
                 localOwner: position.localOwner,
-                enclosingRecords: position.enclosingRecords,
                 genericParameters: position.genericParameters + head.genericParameters,
                 isTypeLevel: head.isTypeLevel,
                 file: context.file ?? "",

@@ -11,4 +11,9 @@ public struct ByteRange: Sendable, Codable, Hashable {
     public let start: Int
     /// The byte after the last, exclusive.
     public let end: Int
+
+    /// Whether the byte at `offset` is in the range.
+    func contains(_ offset: Int) -> Bool {
+        start <= offset && offset < end
+    }
 }

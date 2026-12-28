@@ -28,8 +28,8 @@ final class SymbolTable {
     private(set) var byPath: [[String]: [TypeKey]] = [:]
     /// Local types by owning function, then path.
     private(set) var locals: [MemberKey: [[String]: TypeKey]] = [:]
-    /// The scopes that declare a local type, by owning function, then name.
-    private(set) var localScopes: [MemberKey: [String: [LocalTypeScope]]] = [:]
+    /// The local types a scope declares, by file, then name as written.
+    private(set) var localTypesByFile: [String: [String: [LocalType]]] = [:]
     /// Top-level typealiases by name.
     private(set) var aliases: [String: [TypealiasFact]] = [:]
     /// Simple names of every nested type, to tell unreachable from external.
@@ -142,8 +142,8 @@ final class SymbolTable {
             file: fact.isFileScoped && fact.localTo == nil ? fact.file : nil,
             localTo: fact.localTo
         )
-        if let owner = fact.localTo, let scope = fact.scope {
-            localScopes[owner, default: [:]][scope.name, default: []].append(scope)
+        if let scope = fact.scope {
+            localTypesByFile[fact.file, default: [:]][scope.name, default: []].append(LocalType(key: key, scope: scope))
         }
         if var entry = entries[key], entry.kind != .extensionGroup {
             entry.members += fact.members

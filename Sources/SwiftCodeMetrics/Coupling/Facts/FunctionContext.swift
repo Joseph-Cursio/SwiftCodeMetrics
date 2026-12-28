@@ -14,8 +14,6 @@ struct FunctionContext: Codable, Hashable {
     var extensionPathLength: Int
     /// The function that owns the enclosing type, when that type is local.
     var localOwner: MemberKey?
-    /// Enclosing records, nearest last: the owners of visible local types.
-    var enclosingRecords: [MemberKey]
     /// Generic parameters and associated types visible here.
     var genericParameters: [String]
     /// Whether the function is `static` or `class`.

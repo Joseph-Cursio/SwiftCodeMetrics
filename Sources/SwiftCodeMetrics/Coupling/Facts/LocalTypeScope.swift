@@ -13,17 +13,14 @@ struct LocalTypeScope: Codable, Hashable {
     /// Its name in the type's path: `Slot`, or `Slot #2` when an earlier
     /// scope of the function declares a `Slot` too.
     var pathName: String
-    /// The declaring file. Functions of two files can have one key.
-    var file: String
-    /// The bytes of the file that see it.
+    /// The bytes of the scope.
     var bytes: ByteRange
+    /// The other clauses of each `#if` around the declaration, which are
+    /// never compiled with it.
+    var otherClauses: [ByteRange]
 
-    /// Whether the type can be named at `context`'s position; a context
-    /// without one sees every scope.
-    func isVisible(from context: ResolutionContext) -> Bool {
-        guard let offset = context.offset else {
-            return true
-        }
-        return file == context.file && bytes.start <= offset && offset < bytes.end
+    /// Whether a name at `offset` can see the type.
+    func isVisible(at offset: Int) -> Bool {
+        bytes.contains(offset) && otherClauses.allSatisfy { $0.contains(offset) == false }
     }
 }

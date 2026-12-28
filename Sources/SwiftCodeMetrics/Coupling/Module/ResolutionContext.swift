@@ -20,12 +20,10 @@ struct ResolutionContext {
     let chain: [TypeKey]
     /// Visible generic parameters and associated types.
     let genericParameters: Set<String>
-    /// Records that own visible local types, nearest first.
-    let localOwners: [MemberKey]
     /// For a function whose own type is unresolved: the types around it,
     /// searched after the chain.
     var enclosingChain: [TypeKey] = []
     /// Where the name is written, which decides the local types it can see;
-    /// nil sees every one.
+    /// nil sees none.
     var offset: Int?
 }

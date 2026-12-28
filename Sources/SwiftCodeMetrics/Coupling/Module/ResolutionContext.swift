@@ -29,4 +29,15 @@ struct ResolutionContext {
     /// In a local typealias's target: where the name that led there is
     /// written, whose `#if` clause rules out the other ones.
     var origin: Int?
+    /// Whether a member type or typealias of an enclosing type hides a module
+    /// of its name. Only for key paths: the enclosing types can include some
+    /// that Swift doesn't search, such as `Out` in `extension Out.Slot`.
+    var membersHideModules = false
+
+    /// This position, for the names of a key path.
+    var forKeyPath: Self {
+        var position = self
+        position.membersHideModules = true
+        return position
+    }
 }

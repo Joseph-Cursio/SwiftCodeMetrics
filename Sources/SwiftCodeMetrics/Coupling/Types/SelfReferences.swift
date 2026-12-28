@@ -19,7 +19,7 @@ struct SelfReferences {
     var inheritedReferences: Set<String> = []
     /// Names that reach member lookup but no declaration.
     var unresolved: Set<String> = []
-    /// First components of key paths rooted at `Self` or the type's name.
+    /// The names that key paths put after the type.
     var keyPathMembers: Set<String> = []
     /// First components of rootless key paths.
     var rootlessKeyPaths: Set<String> = []

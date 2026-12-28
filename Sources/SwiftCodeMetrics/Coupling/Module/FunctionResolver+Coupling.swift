@@ -88,7 +88,8 @@ extension FunctionResolver {
     /// One type name's references: the name itself, or each type a typealias
     /// composition stands for (`let deps: Dependencies` where
     /// `Dependencies = HasAPI & HasStore`), as if the composition were written.
-    func expandedReferences(for name: RawTypeName) -> [TypeReference] {
+    func expandedReferences(for written: RawTypeName) -> [TypeReference] {
+        let name = qualifyingKeyPath(written)
         if let reference = typeReference(for: name) {
             return [reference]
         }
@@ -121,7 +122,8 @@ extension FunctionResolver {
 
     /// One type name, resolved; nil for generic parameters and names that
     /// turn out not to be types, or can't be shown to be.
-    func typeReference(for name: RawTypeName) -> TypeReference? {
+    func typeReference(for written: RawTypeName) -> TypeReference? {
+        let name = qualifyingKeyPath(written)
         let resolution: TypeResolution
         if name.qualifierMustBeModule, isModuleQualifier(name.type.moduleSelector) == false {
             return nil
@@ -151,20 +153,21 @@ extension FunctionResolver {
             }
             // `Lib.Form.State()` and `Lib::Form.State()`: the module stripped, then step 4;
             // `Swift.String.Limits.clamp(1)` reaches the type nested in the String group.
-            if name.isCandidate, let nested = nestedTarget(name) {
+            // So do a key path's names: `\Shop.Item.name`.
+            if let nested = nestedTarget(name) {
                 return reference(nested.name, resolution: nested.resolution)
             }
         }
         return reference(name, resolution: resolution)
     }
 
-    /// The longest `A.B…` an expression candidate continues with that names
-    /// a module type, if any.
+    /// The longest `A.B…` an expression candidate or a key path continues
+    /// with that names a module type, if any.
     private func nestedTarget(_ name: RawTypeName) -> (name: RawTypeName, resolution: TypeResolution)? {
         for length in stride(from: name.trailingMembers.count, to: 0, by: -1) {
             let components = name.type.components + name.trailingMembers.prefix(length)
             let spelled = SpelledType(components: components, moduleSelector: name.type.moduleSelector)
-            let resolution = table.resolve(spelled, from: context)
+            let resolution = table.resolve(spelled, from: name.isCandidate ? context : context.forKeyPath)
             if resolution.isModuleType {
                 var extended = name
                 extended.type = spelled
@@ -172,6 +175,20 @@ extension FunctionResolver {
             }
         }
         return nil
+    }
+
+    /// `\Foundation.URL.path` read as a name `Foundation.URL` followed by
+    /// `path`; any other name as it is.
+    private func qualifyingKeyPath(_ name: RawTypeName) -> RawTypeName {
+        guard name.isCandidate == false, let first = name.trailingMembers.first, CalleeReader.startsUppercase(first),
+              name.type.components.count == 1, let root = name.type.components.first,
+              table.isModuleName(root, from: context.forKeyPath) else {
+            return name
+        }
+        var qualified = name
+        qualified.type.components.append(first)
+        qualified.trailingMembers.removeFirst()
+        return qualified
     }
 
     /// A reference from a resolution; nil for a name that is a type only if
@@ -355,9 +372,9 @@ extension FunctionResolver {
             && table.global(type.spelling, from: context.file) != nil
     }
 
-    /// Whether `qualifier` names a module, not a module type of the same name.
+    /// Whether `qualifier` names a module, not a declaration of that name.
     func isModuleQualifier(_ qualifier: String?) -> Bool {
-        guard let qualifier, context.knownModules.contains(qualifier) else {
+        guard let qualifier, table.isModuleName(qualifier, from: context) else {
             return false
         }
         let asType = table.resolve(SpelledType(components: [qualifier], moduleSelector: nil), from: context)

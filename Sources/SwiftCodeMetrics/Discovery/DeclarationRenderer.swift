@@ -73,10 +73,13 @@ enum DeclarationRenderer {
     }
 
     /// The key context of a declaration's attribute arguments: `var volume:
-    /// Int <attributes>` for a member variable or global, `<attributes>` for a
-    /// type or extension, whose own scope is already open. Nil for other
-    /// declarations and for an attribute list nested in a `#if` clause, which
-    /// the outermost list's context already covers.
+    /// Int <attributes>` for a member variable or global, `case one, two
+    /// <attributes>` for enum cases, `associatedtype Item <attributes>`, and
+    /// `<attributes>` for a type or extension, whose own scope is already
+    /// open. Nil for other declarations: a function's attributes are in its
+    /// record, and a requirement's or a typealias's aren't walked. Nil too
+    /// for an attribute list nested in a `#if` clause, which the outermost
+    /// list's context already covers.
     static func attributeContext(of list: AttributeListSyntax) -> (declaration: String, isFileScoped: Bool)? {
         if let variable = list.parent?.as(VariableDeclSyntax.self), SyntaxFacts.isMemberOrGlobal(variable) {
             let bindings = variable.bindings.map { binding in
@@ -86,6 +89,12 @@ enum DeclarationRenderer {
             let declaration = typeLevelPrefix(variable.modifiers) + variable.bindingSpecifier.text + " "
                 + bindings.joined(separator: ", ") + " <attributes>"
             return (declaration, SyntaxFacts.isFileScoped(variable.modifiers))
+        }
+        if let cases = list.parent?.as(EnumCaseDeclSyntax.self) {
+            return ("case " + cases.elements.map(\.name.text).joined(separator: ", ") + " <attributes>", false)
+        }
+        if let associated = list.parent?.as(AssociatedTypeDeclSyntax.self) {
+            return ("associatedtype " + associated.name.text + " <attributes>", false)
         }
         if list.parent?.asProtocol(DeclGroupSyntax.self) != nil {
             return ("<attributes>", false)

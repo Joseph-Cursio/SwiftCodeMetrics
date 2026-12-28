@@ -48,7 +48,7 @@ extension FunctionCollector {
 
     /// Opens an extension's scope: the extended type plus its `where` clause.
     func pushExtension(_ node: ExtensionDeclSyntax) {
-        let extended = CanonicalText.render(node.extendedType)
+        let extended = TypeSpelling.text(node.extendedType)
         let whereClause = node.genericWhereClause.map { " " + CanonicalText.render($0) } ?? ""
         let isFileScoped = SyntaxFacts.isFileScoped(node.modifiers)
             || FileScopedTypes.isFileScoped(extended, in: fileScopedTypes)

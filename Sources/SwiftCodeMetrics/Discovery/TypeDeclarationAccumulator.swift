@@ -25,7 +25,8 @@ struct TypeDeclarationAccumulator {
     private(set) var memberAttributes: [String] = []
 
     /// `P & Q` as `P` and `Q`; `@unchecked P` as `P`; `~Copyable` as nothing.
-    private static func split(_ type: TypeSyntax) -> [TypeSyntax] {
+    private static func split(_ written: TypeSyntax) -> [TypeSyntax] {
+        let type = TypeSpelling.unwrapped(written)
         if let attributed = type.as(AttributedTypeSyntax.self) {
             return split(attributed.baseType)
         }
@@ -78,7 +79,7 @@ struct TypeDeclarationAccumulator {
         for (position, entry) in (clause?.inheritedTypes ?? []).enumerated() {
             for type in Self.split(entry.type) {
                 inherited.append(RawInherited(
-                    name: CanonicalText.render(type),
+                    name: TypeSpelling.text(type),
                     type: TypeSpelling.spelled(type),
                     entry: position
                 ))

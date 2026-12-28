@@ -111,7 +111,7 @@ extension FunctionCollector {
                 file: context.file ?? "",
                 declaration: TypeDeclarationReader.read(
                     node,
-                    writtenName: CanonicalText.render(node.extendedType)
+                    writtenName: TypeSpelling.text(node.extendedType)
                 )
             ))
         }

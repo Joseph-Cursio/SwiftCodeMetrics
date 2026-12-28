@@ -11,8 +11,32 @@ import SwiftSyntax
 
 /// Names and shapes of type syntax.
 enum TypeSpelling {
+    /// The type inside plain parentheses: `Item` for `(Item)` and `((Item))`.
+    /// A tuple of several types, or none, is itself.
+    static func unwrapped(_ type: TypeSyntax) -> TypeSyntax {
+        guard let elements = type.as(TupleTypeSyntax.self)?.elements, elements.count == 1,
+              let only = elements.first, only.firstName == nil else {
+            return type
+        }
+        return unwrapped(only.type)
+    }
+
+    /// A type's text without parentheses around names: `Outer.Item` for
+    /// `(Outer).Item`, `Box<Item>` for `Box<(Item)>`. Others can mean
+    /// something, as in `(any Shape)?`, and stay.
+    static func text(_ type: TypeSyntax) -> String {
+        CanonicalText.render(tokens: unwrapped(type).tokens(viewMode: .sourceAccurate).filter { token in
+            guard let tuple = token.parent?.as(TupleTypeSyntax.self) else {
+                return true
+            }
+            let inside = unwrapped(TypeSyntax(tuple))
+            return inside.is(IdentifierTypeSyntax.self) == false && inside.is(MemberTypeSyntax.self) == false
+        })
+    }
+
     /// The named type `type` spells, or nil for a function, tuple or other unnamed type.
-    static func spelled(_ type: TypeSyntax) -> SpelledType? {
+    static func spelled(_ written: TypeSyntax) -> SpelledType? {
+        let type = unwrapped(written)
         if let wrapped = type.as(SomeOrAnyTypeSyntax.self) {
             return spelled(wrapped.constraint)
         }
@@ -52,7 +76,8 @@ enum TypeSpelling {
 
     /// The named types an inheritance entry spells: one, or each member of
     /// a composition (`class Card: Base & Themed` names Base, then Themed).
-    static func spelledMembers(_ type: TypeSyntax) -> [SpelledType] {
+    static func spelledMembers(_ written: TypeSyntax) -> [SpelledType] {
+        let type = unwrapped(written)
         if let composition = type.as(CompositionTypeSyntax.self) {
             return composition.elements.flatMap { spelledMembers($0.type) }
         }
@@ -61,7 +86,8 @@ enum TypeSpelling {
 
     /// Whether `type` passes a generic typealias's parameters straight through,
     /// in order, binding nothing: `Box<T>` under `typealias Handler<T>`.
-    static func isPassThrough(_ type: TypeSyntax, parameters: [String]) -> Bool {
+    static func isPassThrough(_ written: TypeSyntax, parameters: [String]) -> Bool {
+        let type = unwrapped(written)
         let sugared = sugarArguments(type)
         if sugared.isEmpty == false {
             return sugared == parameters
@@ -81,26 +107,28 @@ enum TypeSpelling {
         guard parameters.isEmpty == false, let arguments else {
             return false
         }
-        return arguments.arguments.map(\.argument.trimmedDescription) == parameters
+        return arguments.arguments.map { argument in
+            argument.argument.as(TypeSyntax.self).map(text) ?? argument.argument.trimmedDescription
+        } == parameters
     }
 
     /// The written arguments of sugar: `[T]`, `[K: V]`, `T?`; empty for other types.
     private static func sugarArguments(_ type: TypeSyntax) -> [String] {
         if let array = type.as(ArrayTypeSyntax.self) {
-            return [array.element.trimmedDescription]
+            return [text(array.element)]
         }
         if let dictionary = type.as(DictionaryTypeSyntax.self) {
-            return [dictionary.key.trimmedDescription, dictionary.value.trimmedDescription]
+            return [text(dictionary.key), text(dictionary.value)]
         }
         if let optional = type.as(OptionalTypeSyntax.self) {
-            return [optional.wrappedType.trimmedDescription]
+            return [text(optional.wrappedType)]
         }
         return []
     }
 
     /// Whether a parameter type is a closure, before typealias expansion.
     static func closureShape(_ type: TypeSyntax) -> ClosureShape {
-        var current = type
+        var current = unwrapped(type)
         var isEscaping = false
         var isOptional = false
         while true {
@@ -111,16 +139,13 @@ enum TypeSpelling {
                 isEscaping = isEscaping || attributed.attributes.contains { element in
                     element.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "escaping"
                 }
-                current = attributed.baseType
+                current = unwrapped(attributed.baseType)
             } else if let optional = current.as(OptionalTypeSyntax.self) {
                 isOptional = true
-                current = optional.wrappedType
-            } else if let unwrapped = current.as(ImplicitlyUnwrappedOptionalTypeSyntax.self) {
+                current = unwrapped(optional.wrappedType)
+            } else if let forced = current.as(ImplicitlyUnwrappedOptionalTypeSyntax.self) {
                 isOptional = true
-                current = unwrapped.wrappedType
-            } else if let tuple = current.as(TupleTypeSyntax.self), tuple.elements.count == 1,
-                      let element = tuple.elements.first, element.firstName == nil {
-                current = element.type
+                current = unwrapped(forced.wrappedType)
             } else if let named = spelled(current),
                       current.is(IdentifierTypeSyntax.self) || current.is(MemberTypeSyntax.self) {
                 return .named(named, escaping: isOptional || isEscaping)
@@ -132,7 +157,7 @@ enum TypeSpelling {
 
     /// Whether a parameter type is `inout`.
     static func isInout(_ type: TypeSyntax) -> Bool {
-        guard let attributed = type.as(AttributedTypeSyntax.self) else {
+        guard let attributed = unwrapped(type).as(AttributedTypeSyntax.self) else {
             return false
         }
         return attributed.specifiers.contains { specifier in
@@ -142,7 +167,8 @@ enum TypeSpelling {
 
     /// The named members of a composition `P & Q`, attributes unwrapped;
     /// empty for any other type.
-    static func compositionMembers(_ type: TypeSyntax) -> [SpelledType] {
+    static func compositionMembers(_ written: TypeSyntax) -> [SpelledType] {
+        let type = unwrapped(written)
         if let attributed = type.as(AttributedTypeSyntax.self) {
             return compositionMembers(attributed.baseType)
         }
@@ -153,7 +179,8 @@ enum TypeSpelling {
         guard let composition = type.as(CompositionTypeSyntax.self) else {
             return []
         }
-        return composition.elements.compactMap { spelled($0.type) }
+        // `(HasAPI & HasStore) & HasCache` names three.
+        return composition.elements.flatMap { spelledMembers($0.type) }
     }
 
     /// The names a generic parameter clause declares.

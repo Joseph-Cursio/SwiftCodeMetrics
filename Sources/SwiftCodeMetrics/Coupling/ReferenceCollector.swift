@@ -240,12 +240,12 @@ final class ReferenceCollector: OwnBodyVisitor {
 
     override func visit(_ node: MemberTypeSyntax) -> SyntaxVisitorContinueKind {
         addType(TypeSyntax(node))
-        var base = node.baseType
+        var base = TypeSpelling.unwrapped(node.baseType)
         while let member = base.as(MemberTypeSyntax.self) {
             if let arguments = member.genericArgumentClause {
                 walk(arguments)
             }
-            base = member.baseType
+            base = TypeSpelling.unwrapped(member.baseType)
         }
         if let identifier = base.as(IdentifierTypeSyntax.self) {
             if let arguments = identifier.genericArgumentClause {

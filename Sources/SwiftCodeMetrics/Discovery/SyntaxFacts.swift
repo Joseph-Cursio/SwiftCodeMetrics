@@ -169,6 +169,24 @@ enum SyntaxFacts {
         return current
     }
 
+    /// The other clauses of each `#if` between `node` and `scope`.
+    static func otherClauses(around node: Syntax, in scope: Syntax) -> [Syntax] {
+        var clauses: [Syntax] = []
+        var current = node
+        while current != scope, let parent = current.parent {
+            if let list = parent.as(IfConfigClauseListSyntax.self) {
+                clauses += list.map(Syntax.init).filter { $0 != current }
+            }
+            current = parent
+        }
+        return clauses
+    }
+
+    /// The bytes of a node, its trivia included.
+    static func bytes(of node: Syntax) -> ByteRange {
+        ByteRange(start: node.position.utf8Offset, end: node.endPosition.utf8Offset)
+    }
+
     /// Where a declaration sits.
     private static func placement(ofDeclaration declaration: Syntax) -> Placement {
         var node = declaration.parent

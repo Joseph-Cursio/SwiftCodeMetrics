@@ -56,8 +56,7 @@ extension SymbolTable {
             importsXCTest: false,
             importsFoundation: false,
             chain: [],
-            genericParameters: [],
-            localOwners: []
+            genericParameters: []
         )
     }
 

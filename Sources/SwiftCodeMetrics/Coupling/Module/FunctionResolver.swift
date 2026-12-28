@@ -50,7 +50,6 @@ struct FunctionResolver {
             importsFoundation: imported.isDisjoint(with: PlatformModules.foundationExporters) == false,
             chain: chain,
             genericParameters: generics,
-            localOwners: raw.context.enclosingRecords.reversed(),
             enclosingChain: enclosing.map(table.chain(from:)) ?? [],
             offset: raw.context.offset
         )
@@ -190,9 +189,9 @@ struct FunctionResolver {
     /// The type a stored lookup path names.
     func type(atPath path: [String]) -> TypeKey? {
         if path.first == NameLookup.localMarker {
-            return table.localType(atPath: Array(path.dropFirst()), from: context)
+            return table.enclosingLocalType(atPath: Array(path.dropFirst()), from: context)
         }
-        return table.type(atPath: path, from: context.file, localOwners: context.localOwners)
+        return table.type(atPath: path, from: context.file, localOwners: [])
     }
 
     /// The members named `name` on `key` and its superclass chain, nearest first.

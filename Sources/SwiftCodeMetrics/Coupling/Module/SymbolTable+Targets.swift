@@ -27,7 +27,6 @@ extension SymbolTable {
             importsFoundation: false,
             chain: parents,
             genericParameters: entries[key]?.genericParameters ?? [],
-            localOwners: declaration.map { $0.visibleRecords.reversed() } ?? key.localTo.map { [$0] } ?? [],
             offset: declaration?.declaration.range.start
         )
     }

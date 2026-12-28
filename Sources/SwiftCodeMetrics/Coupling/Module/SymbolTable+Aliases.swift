@@ -25,16 +25,17 @@ extension SymbolTable {
         guard components.count == 1 else {
             return memberAlias(components, from: context)
         }
-        // The §7.3 order: local types' chain, function-local types, the
-        // outer chain, then module top level.
-        let localChain = context.chain.prefix { $0.localTo != nil }
-        if let found = chainAlias(name, in: localChain, from: context.file) {
+        // The §7.3 order, from the inside out: the chain, with each local
+        // type where its scope puts it, then module top level.
+        let local = localType(name, from: context)
+        let nearer = types(nearerThan: local, in: context)
+        if let found = chainAlias(name, in: nearer, from: context.file) {
             return found
         }
-        if localType(name, from: context) != nil {
+        if local != nil {
             return nil
         }
-        if let found = chainAlias(name, in: context.chain.dropFirst(localChain.count), from: context.file) {
+        if let found = chainAlias(name, in: context.chain.dropFirst(nearer.count), from: context.file) {
             return found
         }
         if visible(byPath[[name]] ?? [], from: context.file).isEmpty == false {

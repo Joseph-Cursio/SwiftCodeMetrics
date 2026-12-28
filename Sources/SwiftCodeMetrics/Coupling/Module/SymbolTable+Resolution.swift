@@ -112,14 +112,15 @@ extension SymbolTable {
     ) -> TypeResolution? {
         // Local types and their nested types are nearer than the types around
         // the function that declares them.
-        let localChain = context.chain.prefix { $0.localTo != nil }
-        if let found = chainType(name, in: localChain, context: context, visiting: &visiting) {
+        let local = localType(name, from: context)
+        let nearer = types(nearerThan: local, in: context)
+        if let found = chainType(name, in: nearer, context: context, visiting: &visiting) {
             return found
         }
-        if let local = localType(name, from: context) {
-            return .module(local)
+        if let local {
+            return .module(local.key)
         }
-        let outerChain = context.chain.dropFirst(localChain.count) + context.enclosingChain
+        let outerChain = context.chain.dropFirst(nearer.count) + context.enclosingChain
         if let found = chainType(name, in: outerChain[...], context: context, visiting: &visiting) {
             return found
         }
@@ -168,8 +169,7 @@ extension SymbolTable {
             importsXCTest: context.importsXCTest,
             importsFoundation: context.importsFoundation,
             chain: [],
-            genericParameters: [],
-            localOwners: []
+            genericParameters: []
         )
     }
 
@@ -181,8 +181,7 @@ extension SymbolTable {
             importsXCTest: context.importsXCTest,
             importsFoundation: context.importsFoundation,
             chain: [],
-            genericParameters: [],
-            localOwners: []
+            genericParameters: []
         )
     }
 
@@ -295,7 +294,6 @@ extension SymbolTable {
                 ?? context.importsFoundation,
             chain: chain,
             genericParameters: generics,
-            localOwners: localOwners,
             offset: owner.flatMap { declarationOffset(of: $0, in: alias.file) }
         )
     }

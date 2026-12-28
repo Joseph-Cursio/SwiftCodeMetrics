@@ -15,7 +15,6 @@ extension TypePass {
                 typePath: fact.path,
                 extensionPathLength: fact.extensionPathLength,
                 localOwner: fact.localTo,
-                enclosingRecords: fact.visibleRecords,
                 genericParameters: fact.genericParameters + fact.associatedTypes,
                 isTypeLevel: false,
                 file: fact.file,
@@ -38,7 +37,6 @@ extension TypePass {
                 typePath: parentPath,
                 extensionPathLength: isTopLevelLocal ? 0 : min(fact.extensionPathLength, parentPath.count),
                 localOwner: isTopLevelLocal ? fact.enclosingLocalOwner : fact.localTo,
-                enclosingRecords: fact.visibleRecords,
                 genericParameters: fact.genericParameters + fact.associatedTypes,
                 isTypeLevel: false,
                 file: fact.file,
@@ -55,7 +53,6 @@ extension TypePass {
                 typePath: fact.extended.extensionPath(in: table.module),
                 extensionPathLength: fact.extended.extensionPath(in: table.module).count,
                 localOwner: nil,
-                enclosingRecords: [],
                 genericParameters: [],
                 isTypeLevel: false,
                 file: fact.file
@@ -78,7 +75,6 @@ extension TypePass {
                 typePath: parentPath,
                 extensionPathLength: parentPath.count,
                 localOwner: nil,
-                enclosingRecords: [],
                 genericParameters: [],
                 isTypeLevel: false,
                 file: fact.file

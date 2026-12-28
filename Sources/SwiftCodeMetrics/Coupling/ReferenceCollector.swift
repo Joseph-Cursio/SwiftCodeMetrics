@@ -53,7 +53,7 @@ final class ReferenceCollector: OwnBodyVisitor {
                 typeNames.append(RawTypeName(
                     type: SpelledType(
                         components: [read.call.name],
-                        moduleSelector: reference.moduleSelector?.moduleName.text
+                        moduleSelector: SyntaxFacts.module(reference.moduleSelector)
                     ),
                     edgeKind: edgeKind,
                     offset: offset(reference),
@@ -84,7 +84,7 @@ final class ReferenceCollector: OwnBodyVisitor {
             return .visitChildren
         }
         let name = SyntaxFacts.name(node.baseName)
-        let selector = node.moduleSelector?.moduleName.text
+        let selector = SyntaxFacts.module(node.moduleSelector)
         let position = TypePosition.of(node)
         let lookup = selector == nil ? NameLookup.lookup(node.baseName, from: node) : []
         if let selector {
@@ -122,7 +122,7 @@ final class ReferenceCollector: OwnBodyVisitor {
         lookup: [StoredLookupResult]
     ) {
         typeNames.append(RawTypeName(
-            type: SpelledType(components: [name], moduleSelector: node.moduleSelector?.moduleName.text),
+            type: SpelledType(components: [name], moduleSelector: SyntaxFacts.module(node.moduleSelector)),
             edgeKind: edgeKind,
             offset: offset(node),
             isCandidate: true,

@@ -110,7 +110,7 @@ enum CalleeReader {
                 // A `Module::` selector is kept as a `::Module` component, so a
                 // type named like the module cannot shadow it.
                 let marker = FunctionResolver.selectorMarker
-                let selector = reference.moduleSelector.map { [marker + $0.moduleName.text] } ?? []
+                let selector = SyntaxFacts.module(reference.moduleSelector).map { [marker + $0] } ?? []
                 return (selector + [name], reference)
 
             case .keyword(.Self):
@@ -144,7 +144,7 @@ enum CalleeReader {
         case .identifier:
             let name = SyntaxFacts.name(reference.baseName)
             // `Swift::max(...)` is the same call as `Swift.max(...)`, with no lookup.
-            if let module = reference.moduleSelector?.moduleName.text {
+            if let module = SyntaxFacts.module(reference.moduleSelector) {
                 let shape = CalleeShape.qualified(base: [FunctionResolver.selectorMarker + module], rootLookup: [])
                 return (RawCall(shape: shape, name: name, labels: labels, offset: offset), reference)
             }

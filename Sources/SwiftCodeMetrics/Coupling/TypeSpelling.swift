@@ -50,7 +50,7 @@ enum TypeSpelling {
             }
             return SpelledType(
                 components: [SyntaxFacts.name(identifier.name)],
-                moduleSelector: identifier.moduleSelector?.moduleName.text
+                moduleSelector: SyntaxFacts.module(identifier.moduleSelector)
             )
         }
         if let member = type.as(MemberTypeSyntax.self), let base = spelled(member.baseType) {

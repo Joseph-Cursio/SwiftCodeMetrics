@@ -15,6 +15,11 @@ enum SyntaxFacts {
         token.identifier?.name ?? token.text
     }
 
+    /// The module a selector names, without backticks: `Lib` in `` `Lib`::Item ``.
+    static func module(_ selector: ModuleSelectorSyntax?) -> String? {
+        selector.map { name($0.moduleName) }
+    }
+
     /// A name written as text, without backticks.
     static func bare(_ text: String) -> String {
         let inner = text.dropFirst().dropLast()

@@ -270,7 +270,10 @@ struct TypePass {
 
     /// Whether a type conforms to SwiftUI's `View`, directly or through module protocols.
     private func conformsToView(_ draft: TypeDraft, drafts: [TypeKey: TypeDraft]) -> Bool {
-        let viewNames: Set<String> = ["SwiftUI.View", "SwiftUI::View", "View"]
+        // Each part may be in backticks: `` `SwiftUI`::View ``.
+        let views = ["View", "`View`"]
+        let qualifiers = ["", "SwiftUI.", "SwiftUI::", "`SwiftUI`.", "`SwiftUI`::"]
+        let viewNames = Set(qualifiers.flatMap { qualifier in views.map { qualifier + $0 } })
         let refined = refinedProtocols(of: draft.conformanceTargets, drafts: drafts).compactMap { drafts[$0] }
         let protocols = [draft] + refined
         return protocols.contains { candidate in

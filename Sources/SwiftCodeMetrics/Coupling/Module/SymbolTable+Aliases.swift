@@ -31,7 +31,7 @@ extension SymbolTable {
         if let found = chainAlias(name, in: localChain, from: context.file) {
             return found
         }
-        if context.localOwners.contains(where: { locals[$0]?[[name]] != nil }) {
+        if localType(name, from: context) != nil {
             return nil
         }
         if let found = chainAlias(name, in: context.chain.dropFirst(localChain.count), from: context.file) {

@@ -28,6 +28,8 @@ final class SymbolTable {
     private(set) var byPath: [[String]: [TypeKey]] = [:]
     /// Local types by owning function, then path.
     private(set) var locals: [MemberKey: [[String]: TypeKey]] = [:]
+    /// The scopes that declare a local type, by owning function, then name.
+    private(set) var localScopes: [MemberKey: [String: [LocalTypeScope]]] = [:]
     /// Top-level typealiases by name.
     private(set) var aliases: [String: [TypealiasFact]] = [:]
     /// Simple names of every nested type, to tell unreachable from external.
@@ -97,7 +99,8 @@ final class SymbolTable {
         return chain
     }
 
-    /// The type a lexical or extension path names, from `file`.
+    /// The type at a stored lexical path, or the one an extension path names,
+    /// from `file`. A local type's stored path has its number.
     func type(atPath path: [String], from file: String, localOwners: [MemberKey]) -> TypeKey? {
         if path.first == NameLookup.localMarker {
             let relative = Array(path.dropFirst())
@@ -139,6 +142,9 @@ final class SymbolTable {
             file: fact.isFileScoped && fact.localTo == nil ? fact.file : nil,
             localTo: fact.localTo
         )
+        if let owner = fact.localTo, let scope = fact.scope {
+            localScopes[owner, default: [:]][scope.name, default: []].append(scope)
+        }
         if var entry = entries[key], entry.kind != .extensionGroup {
             entry.members += fact.members
             entry.genericParameters.formUnion(fact.genericParameters + fact.associatedTypes)

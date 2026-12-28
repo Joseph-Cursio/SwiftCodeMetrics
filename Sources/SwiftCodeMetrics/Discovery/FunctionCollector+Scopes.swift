@@ -26,9 +26,11 @@ extension FunctionCollector {
         return nil
     }
 
-    /// Opens a type scope.
+    /// Opens a type scope. `pathName` is the name in the type's path, where
+    /// a local type can have a number.
     func pushType(
         name: String,
+        pathName: String,
         modifiers: DeclModifierListSyntax,
         owner: SyntaxIdentifier,
         genericParameters: [String]
@@ -37,7 +39,8 @@ extension FunctionCollector {
             owner: owner,
             pathComponent: name,
             isFileScoped: SyntaxFacts.isFileScoped(modifiers),
-            nominal: [SyntaxFacts.bare(name)],
+            nominal: [pathName],
+            written: [SyntaxFacts.bare(name)],
             isExtension: false,
             genericParameters: genericParameters
         )))
@@ -49,11 +52,13 @@ extension FunctionCollector {
         let whereClause = node.genericWhereClause.map { " " + CanonicalText.render($0) } ?? ""
         let isFileScoped = SyntaxFacts.isFileScoped(node.modifiers)
             || FileScopedTypes.isFileScoped(extended, in: fileScopedTypes)
+        let path = TypeSpelling.spelled(node.extendedType)?.extensionPath(in: context.module) ?? [extended]
         scopes.append(.type(TypeScope(
             owner: node.id,
             pathComponent: extended + whereClause,
             isFileScoped: isFileScoped,
-            nominal: TypeSpelling.spelled(node.extendedType)?.extensionPath(in: context.module) ?? [extended],
+            nominal: path,
+            written: path,
             isExtension: true,
             genericParameters: []
         )))
@@ -158,7 +163,13 @@ extension FunctionCollector {
         if let type = ancestor.asProtocol(NamedDeclSyntax.self), let group = ancestor.asProtocol(DeclGroupSyntax.self) {
             let genericClause = ancestor.asProtocol(WithGenericParametersSyntax.self)?.genericParameterClause
             let generics = TypeSpelling.names(of: genericClause)
-            pushType(name: type.name.text, modifiers: group.modifiers, owner: ancestor.id, genericParameters: generics)
+            pushType(
+                name: type.name.text,
+                pathName: SyntaxFacts.name(type.name),
+                modifiers: group.modifiers,
+                owner: ancestor.id,
+                genericParameters: generics
+            )
         } else if let extensionDecl = ancestor.as(ExtensionDeclSyntax.self) {
             pushExtension(extensionDecl)
         } else if let clause = ancestor.as(IfConfigClauseSyntax.self) {

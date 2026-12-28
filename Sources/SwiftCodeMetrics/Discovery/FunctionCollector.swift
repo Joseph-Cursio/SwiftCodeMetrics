@@ -19,6 +19,8 @@ final class FunctionCollector: SyntaxVisitor {
     var conditions: [String] = []
     /// How often each nested key has been seen, to number repeats.
     var nestedKeyCounts: [String: Int] = [:]
+    /// The scopes that declare each local type name, to number namesakes.
+    var localTypeScopes: [LocalTypeName: [SyntaxIdentifier]] = [:]
     /// Types this file declares `private` or `fileprivate`.
     var fileScopedTypes: Set<String> = []
     /// The file's declarations.

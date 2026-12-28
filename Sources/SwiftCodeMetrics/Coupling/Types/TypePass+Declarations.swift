@@ -18,7 +18,8 @@ extension TypePass {
                 enclosingRecords: fact.visibleRecords,
                 genericParameters: fact.genericParameters + fact.associatedTypes,
                 isTypeLevel: false,
-                file: fact.file
+                file: fact.file,
+                offset: fact.declaration.range.start
             ),
             typeNames: fact.declaration.typeNames
         )
@@ -40,7 +41,8 @@ extension TypePass {
                 enclosingRecords: fact.visibleRecords,
                 genericParameters: fact.genericParameters + fact.associatedTypes,
                 isTypeLevel: false,
-                file: fact.file
+                file: fact.file,
+                offset: fact.declaration.range.start
             ),
             typeNames: fact.declaration.typeNames
         )

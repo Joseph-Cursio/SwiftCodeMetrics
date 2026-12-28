@@ -13,6 +13,9 @@ struct TypeFact: Codable, Hashable {
     var extensionPathLength: Int
     /// The owning function, for a local type.
     var localTo: MemberKey?
+    /// For a type declared directly in its owning function: the scope that
+    /// sees its name.
+    var scope: LocalTypeScope?
     /// For a local type: the type path around its owning function.
     var enclosingTypePath: [String]
     /// For a local type: that path's own local owner, if it is local too.

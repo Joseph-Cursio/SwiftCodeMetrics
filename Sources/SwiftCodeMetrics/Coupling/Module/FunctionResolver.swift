@@ -21,7 +21,7 @@ struct FunctionResolver {
     /// The raw references.
     let raw: RawFunctionReferences
     /// Where names resolve from.
-    let context: ResolutionContext
+    private(set) var context: ResolutionContext
     /// The options.
     let options: MetricsOptions
 
@@ -51,7 +51,8 @@ struct FunctionResolver {
             chain: chain,
             genericParameters: generics,
             localOwners: raw.context.enclosingRecords.reversed(),
-            enclosingChain: enclosing.map(table.chain(from:)) ?? []
+            enclosingChain: enclosing.map(table.chain(from:)) ?? [],
+            offset: raw.context.offset
         )
     }
 
@@ -82,6 +83,14 @@ struct FunctionResolver {
             }
         }
         return nil
+    }
+
+    /// This resolver for a name written at `offset`, which decides the local
+    /// types the name can reach.
+    func at(_ offset: Int) -> Self {
+        var moved = self
+        moved.context.offset = offset
+        return moved
     }
 
     /// Resolves a bare value name from its lookup results (Spec §7.2).
@@ -180,7 +189,10 @@ struct FunctionResolver {
 
     /// The type a stored lookup path names.
     func type(atPath path: [String]) -> TypeKey? {
-        table.type(atPath: path, from: context.file, localOwners: context.localOwners)
+        if path.first == NameLookup.localMarker {
+            return table.localType(atPath: Array(path.dropFirst()), from: context)
+        }
+        return table.type(atPath: path, from: context.file, localOwners: context.localOwners)
     }
 
     /// The members named `name` on `key` and its superclass chain, nearest first.

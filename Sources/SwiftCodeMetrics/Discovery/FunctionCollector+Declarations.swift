@@ -13,14 +13,16 @@ extension FunctionCollector {
     func openType(_ node: some DeclGroupSyntax & NamedDeclSyntax, kind: TypeKind) {
         let lexical = lexicalPosition().enteringType()
         let name = SyntaxFacts.name(node.name)
-        let path = lexical.typePath + [name]
+        let local = localType(name, at: Syntax(node), in: lexical)
+        let pathName = local?.pathName ?? name
+        let path = lexical.typePath + [pathName]
         let genericClause = Syntax(node).asProtocol(WithGenericParametersSyntax.self)?.genericParameterClause
         var generics = TypeSpelling.names(of: genericClause)
         let primaryTypes = node.as(ProtocolDeclSyntax.self)?.primaryAssociatedTypeClause?.primaryAssociatedTypes
         generics += primaryTypes?.map { SyntaxFacts.name($0.name) } ?? []
         let facts = MemberFacts(
             node.memberBlock,
-            typeName: name,
+            writtenPath: lexical.writtenPath + [name],
             typePath: path,
             file: context.file ?? "",
             localTo: lexical.localOwner,
@@ -33,6 +35,7 @@ extension FunctionCollector {
             path: path,
             extensionPathLength: lexical.extensionPathLength,
             localTo: lexical.localOwner,
+            scope: local,
             enclosingTypePath: lexical.enclosingTypePath,
             enclosingLocalOwner: lexical.enclosingLocalOwner,
             kind: kind,
@@ -49,9 +52,38 @@ extension FunctionCollector {
         ))
         pushType(
             name: node.name.text,
+            pathName: pathName,
             modifiers: node.modifiers,
             owner: node.id,
             genericParameters: generics + facts.associatedTypes
+        )
+    }
+
+    /// For a type declared directly in a record's body or closures: its
+    /// name in the type's path, and the scope that sees it. The second scope
+    /// of a record to declare a name gives `Slot #2`, as nested functions are
+    /// numbered; `#if` clauses of one scope share a name (Spec §2.2).
+    private func localType(
+        _ name: String,
+        at node: Syntax,
+        in lexical: LexicalPosition
+    ) -> LocalTypeScope? {
+        guard let owner = lexical.localOwner, lexical.typePath.isEmpty else {
+            return nil
+        }
+        let scope = SyntaxFacts.statementScope(of: node)
+        let key = LocalTypeName(owner: owner, name: name)
+        var scopes = localTypeScopes[key] ?? []
+        if scopes.contains(scope.id) == false {
+            scopes.append(scope.id)
+            localTypeScopes[key] = scopes
+        }
+        let place = (scopes.firstIndex(of: scope.id) ?? 0) + 1
+        return LocalTypeScope(
+            name: name,
+            pathName: place == 1 ? name : name + " #\(place)",
+            file: context.file ?? "",
+            bytes: ByteRange(start: scope.position.utf8Offset, end: scope.endPosition.utf8Offset)
         )
     }
 
@@ -60,7 +92,7 @@ extension FunctionCollector {
         if let extended = TypeSpelling.spelled(node.extendedType) {
             let facts = MemberFacts(
                 node.memberBlock,
-                typeName: extended.components.last ?? "",
+                writtenPath: extended.extensionPath(in: context.module),
                 typePath: extended.extensionPath(in: context.module),
                 file: context.file ?? "",
                 localTo: nil,
@@ -150,6 +182,7 @@ extension FunctionCollector {
                     position.enclosingTypePath = position.typePath
                     position.enclosingLocalOwner = position.localOwner
                     position.typePath = []
+                    position.writtenPath = []
                     position.extensionPathLength = 0
                     position.isFileScoped = false
                     position.localOwner = owner
@@ -159,6 +192,7 @@ extension FunctionCollector {
                     position.extensionPathLength = type.nominal.count
                 }
                 position.typePath += type.nominal
+                position.writtenPath += type.written
                 position.isFileScoped = position.isFileScoped || type.isFileScoped
                 position.genericParameters += type.genericParameters
             }
@@ -197,7 +231,8 @@ extension FunctionCollector {
                 enclosingRecords: position.enclosingRecords,
                 genericParameters: position.genericParameters + head.genericParameters,
                 isTypeLevel: head.isTypeLevel,
-                file: context.file ?? ""
+                file: context.file ?? "",
+                offset: (head.signature.first ?? body.first)?.positionAfterSkippingLeadingTrivia.utf8Offset
             ),
             calls: bodyCollector.calls,
             names: bodyCollector.names,

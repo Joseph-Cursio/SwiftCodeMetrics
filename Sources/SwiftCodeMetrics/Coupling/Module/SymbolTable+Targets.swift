@@ -15,25 +15,31 @@ extension SymbolTable {
         extensionGroups[groupPath(for: path, from: file)]
     }
 
-    /// Where a type's own declaration resolves names from.
+    /// Where a type's own declaration resolves names from: the declaration
+    /// its inheritance clause comes from, when several are merged.
     func declarationContext(of key: TypeKey) -> ResolutionContext {
         let parents = Array(chain(from: key).dropFirst())
+        let declaration = entries[key].flatMap(inheritingDeclaration(of:))
         return ResolutionContext(
-            file: entries[key]?.file ?? "",
+            file: declaration?.file ?? entries[key]?.file ?? "",
             knownModules: [module],
             importsXCTest: false,
             importsFoundation: false,
             chain: parents,
             genericParameters: entries[key]?.genericParameters ?? [],
-            localOwners: entries[key]?.declarations.first.map { $0.visibleRecords.reversed() }
-                ?? key.localTo.map { [$0] } ?? []
+            localOwners: declaration.map { $0.visibleRecords.reversed() } ?? key.localTo.map { [$0] } ?? [],
+            offset: declaration?.declaration.range.start
         )
     }
 
     /// The names of a type's first inheritance entry, where a superclass is written.
     func firstEntry(of entry: TypeEntry) -> ArraySlice<SpelledType> {
-        let declaration = entry.declarations.first { $0.inherited == entry.inherited }
-        return entry.inherited.prefix(max(1, declaration?.firstEntryCount ?? 1))
+        entry.inherited.prefix(max(1, inheritingDeclaration(of: entry)?.firstEntryCount ?? 1))
+    }
+
+    /// The declaration that gave a type its inheritance clause.
+    private func inheritingDeclaration(of entry: TypeEntry) -> TypeFact? {
+        entry.declarations.first { $0.inherited == entry.inherited } ?? entry.declarations.first
     }
 
     /// The module type an extension extends, if the table has it yet.

@@ -46,9 +46,10 @@ extension FunctionResolver {
         return MemberCall(name: String(written[..<open]), labels: inside.split(separator: ":").map(String.init))
     }
 
-    /// Whether a key path root names the type: `Self`, or a suffix of its path.
-    private static func isOwnRoot(_ root: [String], of owner: TypeKey) -> Bool {
-        root == ["Self"] || (root.count <= owner.path.count && Array(owner.path.suffix(root.count)) == root)
+    /// Whether a key path root names the type: `Self`, or a suffix of its
+    /// path as code writes it.
+    private static func isOwnRoot(_ root: [String], writtenPath: [String]) -> Bool {
+        root == ["Self"] || (root.count <= writtenPath.count && Array(writtenPath.suffix(root.count)) == root)
     }
 
     /// A `super.name`: a compound `super.f(y:)` by its base name, and an
@@ -116,7 +117,7 @@ extension FunctionResolver {
         }
         let sets = memberSets(of: owner, entry: entry)
         for name in raw.names + raw.cohesion.shorthandBindings {
-            classifyBare(name, sets: sets, into: &references)
+            at(name.offset).classifyBare(name, sets: sets, into: &references)
         }
         for written in raw.cohesion.selfMembers {
             classifySelfMember(written, sets: sets, into: &references)
@@ -139,10 +140,11 @@ extension FunctionResolver {
                 }
             }
         }
+        let writtenPath = table.writtenPath(of: owner)
         for keyPath in raw.cohesion.keyPaths {
             if keyPath.root.isEmpty {
                 references.rootlessKeyPaths.insert(keyPath.firstComponent)
-            } else if Self.isOwnRoot(keyPath.root, of: owner) {
+            } else if Self.isOwnRoot(keyPath.root, writtenPath: writtenPath) {
                 references.keyPathMembers.insert(keyPath.firstComponent)
             }
         }

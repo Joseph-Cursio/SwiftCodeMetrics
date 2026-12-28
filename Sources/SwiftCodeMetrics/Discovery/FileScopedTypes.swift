@@ -93,7 +93,8 @@ final class FileScopedTypes: SyntaxVisitor {
     /// An extension's nested types live under the extended type's path. A
     /// `private extension` makes them file-scoped, but not the extended type.
     override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
-        stack.append((CanonicalText.render(node.extendedType), SyntaxFacts.isFileScoped(node.modifiers)))
+        let extended = TypeSpelling.text(node.extendedType)
+        stack.append((extended, SyntaxFacts.isFileScoped(node.modifiers)))
         return .visitChildren
     }
 

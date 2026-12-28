@@ -15,7 +15,7 @@ enum KeyPathReader {
     /// first, or when its root is no named type: `\(Int, Int).0`.
     static func keyPath(_ node: KeyPathExprSyntax) -> RawKeyPath? {
         let members = members(of: node)
-        let root = node.root.flatMap { TypeSpelling.spelled(unwrapped($0)) }
+        let root = node.root.flatMap { TypeSpelling.spelled($0) }
         guard members.isEmpty == false, node.root == nil || root != nil else {
             return nil
         }
@@ -36,15 +36,6 @@ enum KeyPathReader {
             outer = TypeSyntax(tuple)
         }
         return outer.parent?.as(KeyPathExprSyntax.self).map(members(of:)) ?? []
-    }
-
-    /// `Shop.Item` for the root of `\(Shop.Item).name`.
-    private static func unwrapped(_ type: TypeSyntax) -> TypeSyntax {
-        guard let elements = type.as(TupleTypeSyntax.self)?.elements, elements.count == 1,
-              let only = elements.first, only.firstName == nil else {
-            return type
-        }
-        return unwrapped(only.type)
     }
 
     /// The names up to the first subscript or optional component, or after a

@@ -104,21 +104,21 @@ extension SymbolTable {
         return resolveQualified(module: root, rest: rest, context: context, visiting: &visiting)
     }
 
-    /// A simple name through the nesting chain, local types, then module top level.
+    /// A simple name through the nesting chain and local names, then module top level.
     private func resolveRoot(
         _ name: String,
         context: ResolutionContext,
         visiting: inout Set<String>
     ) -> TypeResolution? {
-        // Local types and their nested types are nearer than the types around
-        // the function that declares them.
-        let local = localType(name, from: context)
-        let nearer = types(nearerThan: local, in: context)
+        // Local declarations, and types nested in local types, are nearer than
+        // the types around the function that declares them.
+        let local = localName(name, from: context)
+        let nearer = types(nearerThan: local?.scope, in: context)
         if let found = chainType(name, in: nearer, context: context, visiting: &visiting) {
             return found
         }
         if let local {
-            return .module(local.key)
+            return local.type.map { .module($0) } ?? expand(local.aliases, context: context, visiting: &visiting)
         }
         let outerChain = context.chain.dropFirst(nearer.count) + context.enclosingChain
         if let found = chainType(name, in: outerChain[...], context: context, visiting: &visiting) {
@@ -128,12 +128,20 @@ extension SymbolTable {
         if let only = tops.first {
             return tops.count == 1 ? .module(only) : .ambiguous
         }
-        let aliases = visibleAliases(name, from: context.file)
+        return expand(visibleAliases(name, from: context.file), context: context, visiting: &visiting)
+    }
+
+    /// Expands the declarations of one alias; nil when there are none. `#if`
+    /// variants that reach different types are ambiguous.
+    private func expand(
+        _ aliases: [TypealiasFact],
+        context: ResolutionContext,
+        visiting: inout Set<String>
+    ) -> TypeResolution? {
         guard let first = aliases.first else {
             return nil
         }
         let expanded = expand(first, context: context, visiting: &visiting)
-        // `#if` variants of one alias that reach different types are ambiguous.
         for other in aliases.dropFirst() where expand(other, context: context, visiting: &visiting) != expanded {
             return .ambiguous
         }
@@ -263,39 +271,12 @@ extension SymbolTable {
         context: ResolutionContext,
         visiting: inout Set<String>
     ) -> TypeResolution {
-        let identity = alias.file + "|" + alias.typePath.joined(separator: ".") + "|" + alias.name
+        let identity = alias.identity
         guard let target = alias.target, visiting.insert(identity).inserted else {
             return .opaqueAlias
         }
         defer { visiting.remove(identity) }
         return resolve(target, from: position(of: alias, from: context), visiting: &visiting)
-    }
-
-    /// The context a typealias's target resolves from: its own position, with
-    /// the generic parameters of every type around it.
-    func position(of alias: TypealiasFact, from context: ResolutionContext) -> ResolutionContext {
-        // Only the alias's own surroundings are visible, never the referencing function's locals.
-        let localOwners = alias.localTo.map { [$0] } ?? []
-        let path = alias.localTo == nil ? alias.typePath : [NameLookup.localMarker] + alias.typePath
-        let owner = alias.typePath.isEmpty ? nil : type(atPath: path, from: alias.file, localOwners: localOwners)
-        let chain = owner.map(chain(from:)) ?? []
-        var generics = Set(alias.genericParameters)
-        for key in chain {
-            generics.formUnion(entries[key]?.genericParameters ?? [])
-        }
-        // Module qualifiers in the target are the alias file's: `typealias Plot = Charts.Chart`.
-        let imported = importsByFile[alias.file]
-        let importsXCTest = imported.map { $0.contains(PlatformModules.xcTest) } ?? context.importsXCTest
-        return ResolutionContext(
-            file: alias.file,
-            knownModules: imported.map { $0.union(PlatformModules.harvested).union([module]) } ?? context.knownModules,
-            importsXCTest: importsXCTest,
-            importsFoundation: imported.map { $0.isDisjoint(with: PlatformModules.foundationExporters) == false }
-                ?? context.importsFoundation,
-            chain: chain,
-            genericParameters: generics,
-            offset: owner.flatMap { declarationOffset(of: $0, in: alias.file) }
-        )
     }
 
     /// `Module.Name` and `Module::Name`.

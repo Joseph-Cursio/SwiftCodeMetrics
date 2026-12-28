@@ -20,6 +20,7 @@ struct FunctionContext: Codable, Hashable {
     var isTypeLevel: Bool
     /// The file, for `private` types.
     var file: String
-    /// Where its names are written, for the local types visible there.
+    /// Where its names are written, for the local types and typealiases
+    /// visible there.
     var offset: Int?
 }

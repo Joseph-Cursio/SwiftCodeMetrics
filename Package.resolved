@@ -1,5 +1,5 @@
 {
-  "originHash" : "efe98bfc8217f0efabe9b0e46695da35bc2573426b267111a01af9712054b2c1",
+  "originHash" : "9f2740a287a1daebb5c4739dc185a48a6b11c7de7de394e148aee7b3d99c6fd7",
   "pins" : [
     {
       "identity" : "swift-syntax",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
         "version" : "603.0.2"
+      }
+    },
+    {
+      "identity" : "swiftgherkin",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Joseph-Cursio/SwiftGherkin.git",
+      "state" : {
+        "revision" : "3c3ed418db2066a6f082a339a247c5f7f017993a",
+        "version" : "0.1.0"
       }
     }
   ],

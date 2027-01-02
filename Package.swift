@@ -20,6 +20,12 @@ let kPackage = Package(
         .package(
             url: "https://github.com/swiftlang/swift-syntax.git",
             exact: "603.0.2"
+        ),
+        // Runs Specs/Features. Only the SwiftCodeMetricsSpecs test target uses
+        // it, so a package that depends on this one never fetches it.
+        .package(
+            url: "https://github.com/Joseph-Cursio/SwiftGherkin.git",
+            from: "0.1.0"
         )
     ],
     targets: [
@@ -50,6 +56,18 @@ let kPackage = Package(
                 .product(name: "SwiftOperators", package: "swift-syntax")
             ],
             resources: [.copy("Fixtures"), .copy("Golden")],
+            swiftSettings: kSwiftSettings
+        ),
+        // Specs/Features, run as tests. See Specs/README.md.
+        .testTarget(
+            name: "SwiftCodeMetricsSpecs",
+            dependencies: [
+                "SwiftCodeMetrics",
+                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "Gherkin", package: "SwiftGherkin"),
+                .product(name: "GherkinTesting", package: "SwiftGherkin")
+            ],
+            path: "Specs/SwiftCodeMetricsSpecs",
             swiftSettings: kSwiftSettings
         )
     ]

@@ -1,6 +1,6 @@
 # SwiftCodeMetrics
 
-Swift-specific complexity metrics computed from syntax alone, with no build, type checker or index store. Shared by SwiftProjectLint and SwiftStats, so both tools report the same numbers.
+Swift-specific complexity metrics computed from syntax alone, with no build, type checker or index store. Meant to be shared by SwiftStats and SwiftProjectLint, so that both tools report the same numbers. SwiftStats uses it today. SwiftProjectLint doesn't yet, though it is planned.
 
 For every function in a file or declaration, it gives:
 
@@ -50,7 +50,7 @@ for type in module.types {
 let package = SwiftCodeMetrics.analyzePackage([module, otherModule])
 ```
 
-The definitions, worked examples, API and milestones are in [Docs/Spec.md](Docs/Spec.md). The platform table is generated from the SDK by `swift run -c release PlatformTableGenerator`.
+The definitions, worked examples, API and milestones are in [Docs/Spec.md](Docs/Spec.md). Examples of what it does, which run as tests, are in [Specs/](Specs/README.md). What a tool can rely on, and where the numbers are known to be wrong, is in [Specs/OUTCOMES.md](Specs/OUTCOMES.md). The platform table is generated from the SDK by `swift run -c release PlatformTableGenerator`.
 
 A command-line tool must ship `SwiftCodeMetrics_SwiftCodeMetrics.bundle`, from the build's products folder, beside its executable. Without it the analysis still runs, but most standard library and Foundation names count as external, and `version.platformTable` is `missing`.
 
